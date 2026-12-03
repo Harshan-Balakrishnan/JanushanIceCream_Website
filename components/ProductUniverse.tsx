@@ -4,6 +4,7 @@ import Image from "next/image";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useCatalogCollection } from "@/hooks/useCatalogCollection";
+import ScoopFinder from "@/components/ScoopFinder";
 import { defaultProducts, type Product } from "@/lib/catalog";
 
 type MenuCategory = "All" | "Cups" | "Cones" | "Specials" | "Ice Pops & Chock" | "Other";
@@ -211,6 +212,8 @@ export default function ProductUniverse() {
         </div>
         <p className="product-section-copy">Find your favourite faster. Filter the menu, search by name, or sort by price — then tap any treat for details.</p>
       </div>
+
+      <ScoopFinder products={products} live={live} onChoose={(product) => setSelectedId(product.id)} />
 
       <div className="product-menu-tools" role="group" aria-label="Product menu controls">
         <div className="product-category-list" role="group" aria-label="Filter products by category">
