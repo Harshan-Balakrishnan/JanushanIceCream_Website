@@ -1,0 +1,25 @@
+{
+  "schemaVersion": 1,
+  "catalogueVersion": "fixture-not-live",
+  "generatedAt": "2026-12-03T00:00:00Z",
+  "items": [
+    {
+      "sku": "TEST-CUP",
+      "locationId": "TEST-SHOP",
+      "name": "Example test cup",
+      "currency": "LKR",
+      "priceMinor": 15025,
+      "active": true,
+      "availability": "in-stock"
+    },
+    {
+      "sku": "TEST-CUP",
+      "locationId": "TEST-VAN",
+      "name": "Example test cup",
+      "currency": "LKR",
+      "priceMinor": 15025,
+      "active": true,
+      "availability": "unknown"
+    }
+  ]
+}

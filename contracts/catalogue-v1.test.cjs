@@ -1,0 +1,13 @@
+"use strict";
+const {test}=require("node:test");
+const assert=require("node:assert/strict");
+const {validateCatalogue}=require("./catalogue-v1.cjs");
+const fixture=require("./catalogue-v1.fixture.json");
+const copy=()=>JSON.parse(JSON.stringify(fixture));
+test("accepts valid synthetic projection",()=>assert.equal(validateCatalogue(copy()).items.length,2));
+test("empty authoritative catalogue is valid",()=>{const c=copy();c.items=[];assert.equal(validateCatalogue(c).items.length,0)});
+test("rejects duplicate SKU/location",()=>{const c=copy();c.items.push(c.items[0]);assert.throws(()=>validateCatalogue(c),/Duplicate/)});
+test("rejects unsafe, negative or fractional amounts",()=>{for(const v of [-1,1.5,Number.MAX_SAFE_INTEGER+1]) {const c=copy();c.items[0].priceMinor=v;assert.throws(()=>validateCatalogue(c))}});
+test("rejects currency mismatch and unsupported status",()=>{for(const [k,v] of [["currency","USD"],["availability","available"]]) {const c=copy();c.items[0][k]=v;assert.throws(()=>validateCatalogue(c))}});
+test("rejects false availability claims",()=>{const c=copy();c.items[0].priceMinor=null;assert.throws(()=>validateCatalogue(c));c.items[0].availability="unknown";assert.doesNotThrow(()=>validateCatalogue(c))});
+test("rejects unknown fields and missing version",()=>{const c=copy();c.items[0].costMinor=500;assert.throws(()=>validateCatalogue(c));delete c.schemaVersion;assert.throws(()=>validateCatalogue(c))});
