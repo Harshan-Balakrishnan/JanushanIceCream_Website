@@ -1,0 +1,16 @@
+{
+  "website": [
+    {
+      "productId": "TEST-WEB-CUP",
+      "sku": "TEST-CUP",
+      "locationId": "TEST-SHOP"
+    }
+  ],
+  "android": [
+    {
+      "productId": "TEST-APP-CUP",
+      "sku": "TEST-CUP",
+      "locationId": "TEST-SHOP"
+    }
+  ]
+}

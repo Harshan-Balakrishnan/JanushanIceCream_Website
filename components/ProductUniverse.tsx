@@ -4,6 +4,7 @@ import Image from "next/image";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useCatalogCollection } from "@/hooks/useCatalogCollection";
+import { useErpPreview, erpPreviewEnabled } from "@/hooks/useErpPreview";
 import ScoopFinder from "@/components/ScoopFinder";
 import { defaultProducts, type Product } from "@/lib/catalog";
 
@@ -40,7 +41,8 @@ function menuBadgeLabel(badge?: Product["menuBadge"]) {
 }
 
 export default function ProductUniverse() {
-  const { items: rawProducts, live, state } = useCatalogCollection<Product>("products", defaultProducts);
+  const source = useCatalogCollection<Product>("products", defaultProducts);
+  const { items: rawProducts, live, state } = useErpPreview(source.items, source.live, source.state);
   const products = useMemo(() => rawProducts.filter((p) => typeof p.name === "string" && typeof p.eyebrow === "string" && typeof p.blurb === "string" && typeof p.image === "string" && p.image.length > 0 && Number.isFinite(p.price) && p.price >= 0), [rawProducts]);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const selected = products.find((p) => p.id === selectedId) ?? null;
@@ -213,6 +215,7 @@ export default function ProductUniverse() {
         <p className="product-section-copy">Find your favourite faster. Filter the menu, search by name, or sort by price — then tap any treat for details.</p>
       </div>
 
+      {erpPreviewEnabled && <p className="product-source-note" role="status">ERP catalogue preview · Confirm stock and order acceptance with Janushan. No stock is reserved from this preview.</p>}
       <ScoopFinder products={products} live={live} onChoose={(product) => setSelectedId(product.id)} />
 
       <div className="product-menu-tools" role="group" aria-label="Product menu controls">

@@ -24,6 +24,6 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
-      - run: node --test contracts/catalogue-v1.test.cjs
+      - run: node --test contracts/catalogue-v1.test.cjs contracts/publication-v1.test.cjs
       - run: node --experimental-strip-types --test tests/promotion-window.test.mjs tests/scoop-match.test.mjs
       - run: npm run check
