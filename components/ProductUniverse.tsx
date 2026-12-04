@@ -4,6 +4,8 @@ import Image from "next/image";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useCatalogCollection } from "@/hooks/useCatalogCollection";
+import { useErpPreview, erpPreviewEnabled } from "@/hooks/useErpPreview";
+import ScoopFinder from "@/components/ScoopFinder";
 import { defaultProducts, type Product } from "@/lib/catalog";
 
 type MenuCategory = "All" | "Cups" | "Cones" | "Specials" | "Ice Pops & Chock" | "Other";
@@ -24,7 +26,8 @@ function stockLabel(availability?: Product["availability"]) {
   switch (availability) {
     case "low-stock": return "Limited today";
     case "sold-out": return "Sold out";
-    default: return "Available today";
+    case "in-stock": return "Listed as available";
+    default: return "Call to confirm availability";
   }
 }
 
@@ -38,8 +41,14 @@ function menuBadgeLabel(badge?: Product["menuBadge"]) {
 }
 
 export default function ProductUniverse() {
-  const { items: products, live } = useCatalogCollection<Product>("products", defaultProducts);
-  const [selected, setSelected] = useState<Product | null>(null);
+  const source = useCatalogCollection<Product>("products", defaultProducts);
+  const { items: rawProducts, live, state } = useErpPreview(source.items, source.live, source.state);
+  const products = useMemo(() => rawProducts.filter((p) => typeof p.name === "string" && typeof p.eyebrow === "string" && typeof p.blurb === "string" && typeof p.image === "string" && p.image.length > 0 && Number.isFinite(p.price) && p.price >= 0), [rawProducts]);
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const selected = products.find((p) => p.id === selectedId) ?? null;
+  useEffect(() => {
+    if (selectedId && !selected) setSelectedId(null);
+  }, [selectedId, selected]);
   const [active, setActive] = useState(0);
   const [category, setCategory] = useState<MenuCategory>("All");
   const [search, setSearch] = useState("");
@@ -157,7 +166,7 @@ export default function ProductUniverse() {
 
     const onKey = (event: KeyboardEvent) => {
       if (event.key === "Escape") {
-        setSelected(null);
+        setSelectedId(null);
         return;
       }
       if (event.key !== "Tab" || !modalRef.current) return;
@@ -192,7 +201,7 @@ export default function ProductUniverse() {
     };
   }, [selected]);
 
-  const selectedAvailability = selected?.availability ?? "in-stock";
+  const selectedAvailability = live ? selected?.availability : undefined;
   const selectedSoldOut = selectedAvailability === "sold-out";
 
   return (
@@ -205,6 +214,9 @@ export default function ProductUniverse() {
         </div>
         <p className="product-section-copy">Find your favourite faster. Filter the menu, search by name, or sort by price — then tap any treat for details.</p>
       </div>
+
+      {erpPreviewEnabled && <p className="product-source-note" role="status">ERP catalogue preview · Confirm stock and order acceptance with Janushan. No stock is reserved from this preview.</p>}
+      <ScoopFinder products={products} live={live} onChoose={(product) => setSelectedId(product.id)} />
 
       <div className="product-menu-tools" role="group" aria-label="Product menu controls">
         <div className="product-category-list" role="group" aria-label="Filter products by category">
@@ -262,7 +274,7 @@ export default function ProductUniverse() {
                   key={product.id}
                   onFocus={() => setActiveProduct(index)}
                   onMouseEnter={() => setActiveProduct(index)}
-                  onClick={() => { setActiveProduct(index); setSelected(product); }}
+                  onClick={() => { setActiveProduct(index); setSelectedId(product.id); }}
                   whileHover={reduceMotion ? undefined : { y: -8, rotateX: 1.5, rotateY: index % 2 ? -1.5 : 1.5 }}
                   whileTap={reduceMotion ? undefined : { scale: 0.988 }}
                   transition={{ type: "spring", stiffness: 250, damping: 24 }}
@@ -277,8 +289,8 @@ export default function ProductUniverse() {
                   <span className="product-meta">
                     <small>{product.eyebrow}</small>
                     <strong>{product.name}</strong>
-                    <span className="product-price">Rs. {formatter.format(product.price)}/-</span>
-                    <span className={`product-stock is-${product.availability ?? "in-stock"}`}>{stockLabel(product.availability)}</span>
+                    <span className="product-price">{live ? `Rs. ${formatter.format(product.price)}/-` : "Price on enquiry"}</span>
+                    <span className={`product-stock is-${live ? product.availability ?? "unknown" : "unknown"}`}>{stockLabel(live ? product.availability : undefined)}</span>
                   </span>
                   <span className="product-open">Explore <i aria-hidden="true">↗</i></span>
                 </motion.button>
@@ -296,26 +308,26 @@ export default function ProductUniverse() {
       ) : (
         <div className="product-empty-state">
           <span aria-hidden="true">🍦</span>
-          <h3>No treats found</h3>
-          <p>Try another search or choose a different category.</p>
+          <h3>{state === "loading" ? "Loading the menu" : !live ? "Menu temporarily unavailable" : "No treats found"}</h3>
+          <p>{live ? "Try another search or choose a different category." : "Please contact Janushan to confirm the current menu and prices."}</p>
           <button className="button button-primary" type="button" onClick={() => { setSearch(""); setCategory("All"); setSort("featured"); }}>Show all products</button>
         </div>
       )}
-      <p className="product-source-note">{live ? "Live from the JIC admin system." : "Showing the built-in JIC menu because live catalogue data is unavailable."}</p>
+      <p className="product-source-note">{live ? "Current JIC catalogue. Confirm actual stock and orders by phone." : "Current prices and availability cannot be verified."}</p>
 
       <AnimatePresence>
         {selected && (
-          <motion.div className="product-modal-backdrop" role="presentation" initial={reduceMotion ? { opacity: 1 } : { opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onMouseDown={(event) => { if (event.target === event.currentTarget) setSelected(null); }}>
+          <motion.div className="product-modal-backdrop" role="presentation" initial={reduceMotion ? { opacity: 1 } : { opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onMouseDown={(event) => { if (event.target === event.currentTarget) setSelectedId(null); }}>
             <motion.div ref={modalRef} className="product-modal" role="dialog" aria-modal="true" aria-labelledby="product-modal-title" initial={reduceMotion ? false : { y: 38, opacity: 0, scale: 0.96 }} animate={reduceMotion ? undefined : { y: 0, opacity: 1, scale: 1 }} exit={reduceMotion ? undefined : { y: 22, opacity: 0, scale: 0.98 }} transition={{ type: "spring", stiffness: 210, damping: 24 }} style={{ "--product-glow": selected.glow } as React.CSSProperties}>
-              <button className="modal-close" type="button" onClick={() => setSelected(null)} aria-label="Close product details">×</button>
+              <button className="modal-close" type="button" onClick={() => setSelectedId(null)} aria-label="Close product details">×</button>
               <div className="modal-visual"><div className="modal-halo" aria-hidden="true" /><Image src={selected.image} alt={selected.name} fill sizes="(max-width: 800px) 90vw, 48vw" className="modal-product-image" unoptimized={selected.image.startsWith("http")} /></div>
               <div className="modal-copy">
                 <p className="section-kicker">{selected.eyebrow}</p>
                 <h3 id="product-modal-title">{selected.name}</h3>
-                <div className="modal-price">Rs. {formatter.format(selected.price)}/-</div>
-                <span className={`product-stock product-stock-modal is-${selectedAvailability}`}>{stockLabel(selectedAvailability)}</span>
+                <div className="modal-price">{live ? `Rs. ${formatter.format(selected.price)}/-` : "Price on enquiry"}</div>
+                <span className={`product-stock product-stock-modal is-${selectedAvailability ?? "unknown"}`}>{stockLabel(selectedAvailability)}</span>
                 <p>{selected.blurb}</p>
-                <div className="modal-actions"><a className="button button-primary" href="tel:+94776015041">{selectedSoldOut ? "Call to check availability" : "Call to order +94 77 601 5041"}</a><a className="button button-ghost" href="#flavours" onClick={() => setSelected(null)}>Explore Flavours</a></div>
+                <div className="modal-actions"><a className="button button-primary" href="tel:+94776015041">{selectedSoldOut || !live ? "Call to check availability" : "Call to confirm order +94 77 601 5041"}</a><a className="button button-ghost" href="#flavours" onClick={() => setSelectedId(null)}>Explore Flavours</a></div>
                 <small className="modal-order-note">{selectedSoldOut ? "This flavour is unavailable right now. Call us to check when it will return." : "Call +94 77 601 5041 to place an order and confirm availability."}</small>
                 <small className="modal-future">Product details can be managed from the JIC Control Room when Firebase is connected.</small>
               </div>

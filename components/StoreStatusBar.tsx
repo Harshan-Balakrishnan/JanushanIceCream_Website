@@ -18,16 +18,18 @@ export default function StoreStatusBar() {
     defaultStoreSettings
   );
   const settings = items[0] ?? defaultSettings;
-  const status = settings.status ?? "open";
-  const orderingAvailable = settings.orderEnabled !== false && status !== "closed";
+  const status = live && items.length > 0 && ["open", "limited", "closed"].includes(settings.status) ? settings.status : "unknown";
+  const orderingAvailable = status !== "unknown" && settings.orderEnabled === true && status !== "closed";
   const statusLabel = {
     open: "Open and serving",
     limited: "Limited availability",
     closed: "Temporarily closed",
+    unknown: "Hours and availability unconfirmed",
   }[status];
-  const number = callNumber(settings.orderPhone || defaultSettings.orderPhone);
-  const message = settings.message?.trim() || defaultSettings.message;
-  const hours = settings.hours?.trim();
+  const orderPhone = typeof settings.orderPhone === "string" && settings.orderPhone.trim() ? settings.orderPhone : defaultSettings.orderPhone;
+  const number = callNumber(orderPhone);
+  const message = status === "unknown" ? "Please confirm current hours and availability directly with Janushan." : settings.message?.trim() || defaultSettings.message;
+  const hours = status === "unknown" ? undefined : settings.hours?.trim();
 
   return (
     <section
@@ -48,7 +50,7 @@ export default function StoreStatusBar() {
           className="store-status-action"
           href={`tel:+${number}`}
         >
-          Call +94 77 601 5041 <span aria-hidden="true">↗</span>
+          Call {orderPhone} <span aria-hidden="true">↗</span>
         </a>
       ) : (
         <span className="store-status-closed">
@@ -56,7 +58,7 @@ export default function StoreStatusBar() {
         </span>
       )}
 
-      {live && <span className="store-status-live">Live update</span>}
+      {live && status !== "unknown" && <span className="store-status-live">Live update</span>}
     </section>
   );
 }
