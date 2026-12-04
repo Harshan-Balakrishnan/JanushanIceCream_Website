@@ -17,6 +17,7 @@ button, a { -webkit-tap-highlight-color: transparent; }
 
 .skip-link { position:fixed; z-index:100; top:12px; left:12px; transform:translateY(-160%); padding:12px 16px; border-radius:12px; background:var(--gold-soft); color:var(--ink); font-weight:800; transition:transform .16s ease; }
 .skip-link:focus { transform:translateY(0); outline:3px solid white; outline-offset:3px; }
+.creation-save-status { min-height:1.3em; margin:8px 0 0; color:var(--gold-soft); font-size:12px; font-weight:700; }
 
 .nav-wrap { position: fixed; inset: 0 0 auto; z-index: 50; padding: 18px clamp(18px, 4vw, 62px); }
 .nav { max-width: 1380px; margin: auto; height: 72px; padding: 9px 10px 9px 14px; display:flex; align-items:center; justify-content:space-between; gap: 24px; border:1px solid rgba(255,255,255,.11); background:rgba(2,10,25,.58); backdrop-filter: blur(18px); border-radius: 22px; box-shadow: 0 18px 50px rgba(0,0,0,.22); }
