@@ -7,8 +7,9 @@ import { defaultProducts, type Product } from "@/lib/catalog";
 
 type State = "loading" | "live" | "unavailable" | "unconfigured";
 const legacyPreviewSetting = process.env.NEXT_PUBLIC_JIC_ERP_PREVIEW;
-const legacyPreviewEnabled = legacyPreviewSetting !== undefined && legacyPreviewSetting !== "" && legacyPreviewSetting !== "false";
+const legacyPreviewEnabled = legacyPreviewSetting === "true";
 const apiPreviewEnabled = process.env.NEXT_PUBLIC_JIC_ERP_API_PREVIEW === "true";
+const previewConfigConflict = legacyPreviewEnabled && apiPreviewEnabled;
 export const erpPreviewEnabled = legacyPreviewEnabled || apiPreviewEnabled;
 
 function catalogueEndpoint(): string | null {
@@ -34,6 +35,11 @@ export function useErpPreview(editorial: Product[], editorialLive: boolean, edit
   const [now,setNow] = useState(Date.now);
 
   useEffect(() => {
+    if (previewConfigConflict) {
+      setPublication(null);
+      setState("unconfigured");
+      return;
+    }
     if (apiPreviewEnabled) {
       const endpoint = catalogueEndpoint();
       if (!endpoint) {
@@ -108,6 +114,9 @@ export function useErpPreview(editorial: Product[], editorialLive: boolean, edit
   }, []);
 
   return useMemo(() => {
+    if (previewConfigConflict) {
+      return {items:[] as Product[],live:false,state:"unconfigured" as const};
+    }
     if (apiPreviewEnabled) {
       if (state !== "live") {
         return {items:[] as Product[],live:false,state:state==="loading"?"loading":state==="unconfigured"?"unconfigured":"unavailable"} as const;
