@@ -29,6 +29,36 @@ function catalogueEndpoint(): string | null {
   }
 }
 
+const MAX_CATALOGUE_BYTES = 500_000;
+
+async function readBoundedJson(response: Response): Promise<unknown> {
+  const declared = response.headers.get("content-length");
+  if (declared && /^\\d+$/.test(declared) && Number(declared) > MAX_CATALOGUE_BYTES) {
+    throw new Error("ERP catalogue response is too large.");
+  }
+  if (!response.body) throw new Error("ERP catalogue response has no body.");
+  const reader = response.body.getReader();
+  const decoder = new TextDecoder("utf-8", { fatal: true });
+  let length = 0;
+  let text = "";
+  try {
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      length += value.byteLength;
+      if (length > MAX_CATALOGUE_BYTES) {
+        await reader.cancel();
+        throw new Error("ERP catalogue response is too large.");
+      }
+      text += decoder.decode(value, { stream: true });
+    }
+    text += decoder.decode();
+    return JSON.parse(text);
+  } finally {
+    reader.releaseLock();
+  }
+}
+
 export function useErpPreview(editorial: Product[], editorialLive: boolean, editorialState: State) {
   const [publication,setPublication] = useState<unknown>(null);
   const [state,setState] = useState<State>("loading");
@@ -69,9 +99,7 @@ export function useErpPreview(editorial: Product[], editorialLive: boolean, edit
           if (!response.ok) throw new Error("ERP catalogue unavailable.");
           const contentType = (response.headers.get("content-type") ?? "").split(";")[0].trim().toLowerCase();
           if (contentType !== "application/json") throw new Error("ERP catalogue returned an unsupported response.");
-          const body = await response.text();
-          if (new TextEncoder().encode(body).byteLength > 500_000) throw new Error("ERP catalogue response is too large.");
-          const parsed: unknown = JSON.parse(body);
+          const parsed = await readBoundedJson(response);
           if (!disposed) {
             setPublication(parsed);
             setState("live");
