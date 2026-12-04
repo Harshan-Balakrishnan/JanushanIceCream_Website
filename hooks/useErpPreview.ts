@@ -4,6 +4,7 @@ import { doc, onSnapshot } from "firebase/firestore";
 import { db, firebaseConfigured } from "@/lib/firebase";
 import { projectWebsiteProducts } from "../contracts/publication-v1.cjs";
 import { defaultProducts, type Product } from "@/lib/catalog";
+import { readBoundedJson } from "@/lib/bounded-json.mjs";
 
 type State = "loading" | "live" | "unavailable" | "unconfigured";
 const legacyPreviewSetting = process.env.NEXT_PUBLIC_JIC_ERP_PREVIEW;
@@ -26,36 +27,6 @@ function catalogueEndpoint(): string | null {
     return `${url.origin}/api/public/catalogue.php`;
   } catch {
     return null;
-  }
-}
-
-const MAX_CATALOGUE_BYTES = 500_000;
-
-async function readBoundedJson(response: Response): Promise<unknown> {
-  const declared = response.headers.get("content-length");
-  if (declared && /^\\d+$/.test(declared) && Number(declared) > MAX_CATALOGUE_BYTES) {
-    throw new Error("ERP catalogue response is too large.");
-  }
-  if (!response.body) throw new Error("ERP catalogue response has no body.");
-  const reader = response.body.getReader();
-  const decoder = new TextDecoder("utf-8", { fatal: true });
-  let length = 0;
-  let text = "";
-  try {
-    while (true) {
-      const { done, value } = await reader.read();
-      if (done) break;
-      length += value.byteLength;
-      if (length > MAX_CATALOGUE_BYTES) {
-        await reader.cancel();
-        throw new Error("ERP catalogue response is too large.");
-      }
-      text += decoder.decode(value, { stream: true });
-    }
-    text += decoder.decode();
-    return JSON.parse(text);
-  } finally {
-    reader.releaseLock();
   }
 }
 
