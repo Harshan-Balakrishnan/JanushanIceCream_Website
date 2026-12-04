@@ -85,11 +85,11 @@ export default function IceCreamBuilder() {
         await navigator.share({ title: "My JIC Creation", text });
       } else {
         await navigator.clipboard.writeText(text);
-        setSaved(true);
-        window.setTimeout(() => setSaved(false), 1600);
+        setSaveMessage("Creation copied to clipboard.");
       }
     } catch {
-      // The visitor can dismiss the native share sheet without creating an error state.
+      // A cancelled native share is not a saved creation.
+      if (!navigator.share) setSaveMessage("Unable to copy the creation.");
     }
   };
 
