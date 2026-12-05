@@ -54,6 +54,7 @@ import {
   type Promotion,
   type StoreSettings,
 } from "@/lib/catalog";
+import { FESTIVAL_THEMES, festivalTheme, validateFestivalSettings } from "@/lib/festival-theme";
 
 /* =========================================================
    TYPES
@@ -325,6 +326,24 @@ const schemas: Record<Tab, TabSchema> = {
         key: "orderPhone",
         label: "Order call number",
       },
+      {
+        key: "festivalMode",
+        label: "Festival theme schedule",
+        options: [
+          { value: "", label: "Off" },
+          { value: "scheduled", label: "Automatically during selected dates" },
+        ],
+      },
+      {
+        key: "festivalTheme",
+        label: "Festival design",
+        options: [
+          { value: "", label: "Choose a festival" },
+          ...Object.entries(FESTIVAL_THEMES).map(([value, theme]) => ({ value, label: theme.label })),
+        ],
+      },
+      { key: "festivalStartDate", label: "Festival starts (Sri Lanka date)", type: "date" },
+      { key: "festivalEndDate", label: "Festival ends (Sri Lanka date)", type: "date" },
       {
         key: "sortOrder",
         label: "Sort order",
@@ -646,6 +665,19 @@ export default function AdminDashboard() {
 
     if (!db) {
       return;
+    }
+
+    if (tab === "store") {
+      const issue = validateFestivalSettings({
+        festivalMode: editing.festivalMode,
+        festivalTheme: editing.festivalTheme,
+        festivalStartDate: editing.festivalStartDate,
+        festivalEndDate: editing.festivalEndDate,
+      });
+      if (issue) {
+        setStatus(issue);
+        return;
+      }
     }
 
     const rawId = String(
@@ -1365,6 +1397,14 @@ export default function AdminDashboard() {
               </div>
 
               {/* DOCUMENT ID */}
+
+              {tab === "store" && (
+                <div className="festival-admin-preview" aria-live="polite">
+                  <strong>Festival preview · website only</strong>
+                  <p>{festivalTheme(editing.festivalTheme) ? FESTIVAL_THEMES[festivalTheme(editing.festivalTheme)!].greeting : "Choose a festival design to preview its greeting."}</p>
+                  <small>Dates use Sri Lanka time. Saving schedules this website only; it does not change the app or ERP.</small>
+                </div>
+              )}
 
               <label>
                 Document ID

@@ -1,0 +1,50 @@
+/** Festival dates are approved by an administrator, not inferred from calendars. */
+export const FESTIVAL_THEMES = {
+  pongal: { label: "Pongal", greeting: "Happy Pongal", accent: "#f4b848" },
+  newyear: { label: "Sinhala and Tamil New Year", greeting: "Happy Sinhala and Tamil New Year", accent: "#efaa5d" },
+  deepavali: { label: "Deepavali", greeting: "Happy Deepavali", accent: "#efb955" },
+  vesak: { label: "Vesak", greeting: "Wishing you a peaceful Vesak", accent: "#c5b7ff" },
+  halloween: { label: "Halloween", greeting: "Happy Halloween", accent: "#ff9a52" },
+  christmas: { label: "Christmas", greeting: "Merry Christmas", accent: "#f3c96a" },
+} as const;
+
+export type FestivalTheme = keyof typeof FESTIVAL_THEMES;
+export type FestivalSettings = {
+  festivalMode?: unknown;
+  festivalTheme?: unknown;
+  festivalStartDate?: unknown;
+  festivalEndDate?: unknown;
+};
+
+function localDay(value: unknown): number | null {
+  if (typeof value !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return null;
+  const [year, month, day] = value.split("-").map(Number);
+  if (year < 2000 || year > 2100) return null;
+  const utc = Date.UTC(year, month - 1, day);
+  const date = new Date(utc);
+  return date.getUTCFullYear() === year && date.getUTCMonth() === month - 1 && date.getUTCDate() === day ? utc : null;
+}
+
+export function festivalTheme(value: unknown): FestivalTheme | null {
+  return typeof value === "string" && Object.prototype.hasOwnProperty.call(FESTIVAL_THEMES, value)
+    ? value as FestivalTheme : null;
+}
+
+/** A finite window avoids accidentally leaving a seasonal campaign enabled. */
+export function validateFestivalSettings(settings: FestivalSettings): string | null {
+  if (settings.festivalMode === undefined || settings.festivalMode === "" || settings.festivalMode === "off") return null;
+  if (settings.festivalMode !== "scheduled" || !festivalTheme(settings.festivalTheme)) return "Choose a festival theme or turn the theme off.";
+  const start = localDay(settings.festivalStartDate);
+  const end = localDay(settings.festivalEndDate);
+  if (start === null || end === null || end < start || end - start > 30 * 86400000) {
+    return "Choose valid start and end dates, up to 31 days inclusive.";
+  }
+  return null;
+}
+
+export function activeFestival(settings: FestivalSettings, now: number): FestivalTheme | null {
+  if (settings.festivalMode !== "scheduled" || !Number.isFinite(now) || validateFestivalSettings(settings)) return null;
+  const start = localDay(settings.festivalStartDate)! - 330 * 60000;
+  const end = localDay(settings.festivalEndDate)! - 330 * 60000 + 86400000;
+  return now >= start && now < end ? festivalTheme(settings.festivalTheme) : null;
+}

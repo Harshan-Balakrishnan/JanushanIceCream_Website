@@ -3,6 +3,7 @@ import EntranceExperience from "@/components/EntranceExperience";
 import DiscoverPreview from "@/components/DiscoverPreview";
 import CinematicFooter from "@/components/CinematicFooter";
 import StructuredData from "@/components/StructuredData";
+import FestivalExperience from "@/components/FestivalExperience";
 
 export default function Home() {
   return (
@@ -11,6 +12,7 @@ export default function Home() {
       <main id="main-content">
       <StructuredData />
       <NavBar />
+      <FestivalExperience />
       <EntranceExperience />
       <DiscoverPreview />
       <CinematicFooter />

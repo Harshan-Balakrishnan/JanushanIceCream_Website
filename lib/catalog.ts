@@ -70,6 +70,10 @@ export type StoreSettings = {
   hours: string;
   orderPhone: string;
   orderEnabled: boolean;
+  festivalMode?: "off" | "scheduled" | "";
+  festivalTheme?: string;
+  festivalStartDate?: string;
+  festivalEndDate?: string;
   active: boolean;
   sortOrder: number;
 };
