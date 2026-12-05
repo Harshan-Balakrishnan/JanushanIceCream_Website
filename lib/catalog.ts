@@ -71,6 +71,7 @@ export type StoreSettings = {
   orderPhone: string;
   orderEnabled: boolean;
   festivalMode?: "off" | "scheduled" | "";
+  festivalAutoFixed?: "" | "on";
   festivalTheme?: string;
   festivalStartDate?: string;
   festivalEndDate?: string;

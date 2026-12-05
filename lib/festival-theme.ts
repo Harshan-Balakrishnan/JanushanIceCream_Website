@@ -11,6 +11,7 @@ export const FESTIVAL_THEMES = {
 export type FestivalTheme = keyof typeof FESTIVAL_THEMES;
 export type FestivalSettings = {
   festivalMode?: unknown;
+  festivalAutoFixed?: unknown;
   festivalTheme?: unknown;
   festivalStartDate?: unknown;
   festivalEndDate?: unknown;
@@ -32,6 +33,7 @@ export function festivalTheme(value: unknown): FestivalTheme | null {
 
 /** A finite window avoids accidentally leaving a seasonal campaign enabled. */
 export function validateFestivalSettings(settings: FestivalSettings): string | null {
+  if (settings.festivalAutoFixed !== undefined && settings.festivalAutoFixed !== "" && settings.festivalAutoFixed !== "on") return "Choose a valid recurring-theme setting.";
   if (settings.festivalMode === undefined || settings.festivalMode === "" || settings.festivalMode === "off") return null;
   if (settings.festivalMode !== "scheduled" || !festivalTheme(settings.festivalTheme)) return "Choose a festival theme or turn the theme off.";
   const start = localDay(settings.festivalStartDate);
@@ -43,8 +45,17 @@ export function validateFestivalSettings(settings: FestivalSettings): string | n
 }
 
 export function activeFestival(settings: FestivalSettings, now: number): FestivalTheme | null {
-  if (settings.festivalMode !== "scheduled" || !Number.isFinite(now) || validateFestivalSettings(settings)) return null;
-  const start = localDay(settings.festivalStartDate)! - 330 * 60000;
-  const end = localDay(settings.festivalEndDate)! - 330 * 60000 + 86400000;
-  return now >= start && now < end ? festivalTheme(settings.festivalTheme) : null;
+  if (!Number.isFinite(now) || validateFestivalSettings(settings)) return null;
+  if (settings.festivalMode === "scheduled") {
+    const start = localDay(settings.festivalStartDate)! - 330 * 60000;
+    const end = localDay(settings.festivalEndDate)! - 330 * 60000 + 86400000;
+    if (now >= start && now < end) return festivalTheme(settings.festivalTheme);
+  }
+  if (settings.festivalAutoFixed === "on") {
+    const local = new Date(now + 330 * 60000);
+    const month = local.getUTCMonth() + 1, day = local.getUTCDate();
+    if (month === 10 && day === 31) return "halloween";
+    if (month === 12 && day === 25) return "christmas";
+  }
+  return null;
 }

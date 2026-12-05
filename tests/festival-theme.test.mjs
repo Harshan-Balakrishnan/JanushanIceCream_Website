@@ -27,3 +27,13 @@ test("invalid, reversed and overlong dates fail closed", () => {
     assert.equal(activeFestival(bad, Date.parse("2027-01-14T00:00:00Z")), null);
   }
 });
+test("fixed-date themes repeat only when enabled, and custom schedules take priority", () => {
+  const halloween = Date.parse("2027-10-30T18:30:00Z");
+  const christmas = Date.parse("2027-12-24T18:30:00Z");
+  assert.equal(activeFestival({}, halloween), null);
+  assert.equal(activeFestival({ festivalAutoFixed: "on" }, halloween), "halloween");
+  assert.equal(activeFestival({ festivalAutoFixed: "on" }, christmas), "christmas");
+  assert.equal(activeFestival({ festivalAutoFixed: "on" }, Date.parse("2027-12-25T18:30:00Z")), null);
+  const custom = { festivalAutoFixed: "on", festivalMode: "scheduled", festivalTheme: "deepavali", festivalStartDate: "2027-10-31", festivalEndDate: "2027-10-31" };
+  assert.equal(activeFestival(custom, halloween), "deepavali");
+});

@@ -329,10 +329,18 @@ const schemas: Record<Tab, TabSchema> = {
       },
       {
         key: "festivalMode",
-        label: "Festival theme schedule",
+        label: "Custom festival schedule",
         options: [
           { value: "", label: "Off" },
           { value: "scheduled", label: "Automatically during selected dates" },
+        ],
+      },
+      {
+        key: "festivalAutoFixed",
+        label: "Recurring Halloween and Christmas themes",
+        options: [
+          { value: "", label: "Off" },
+          { value: "on", label: "Automatically on 31 October and 25 December" },
         ],
       },
       {
@@ -671,6 +679,7 @@ export default function AdminDashboard() {
     if (tab === "store") {
       const issue = validateFestivalSettings({
         festivalMode: editing.festivalMode,
+        festivalAutoFixed: editing.festivalAutoFixed,
         festivalTheme: editing.festivalTheme,
         festivalStartDate: editing.festivalStartDate,
         festivalEndDate: editing.festivalEndDate,
@@ -1403,7 +1412,7 @@ export default function AdminDashboard() {
                 <div className="festival-admin-preview" aria-live="polite">
                   <strong>Festival preview · website only</strong>
                   {festivalTheme(editing.festivalTheme) ? <FestivalBanner theme={festivalTheme(editing.festivalTheme)!} /> : <p>Choose a festival design to preview its greeting.</p>}
-                  <small>Dates use Sri Lanka time. Saving schedules this website only; it does not change the app or ERP.</small>
+                  <small>Dates use Sri Lanka time. A scheduled festival takes priority over recurring themes. Saving affects this website only; it does not change the app or ERP.</small>
                 </div>
               )}
 
