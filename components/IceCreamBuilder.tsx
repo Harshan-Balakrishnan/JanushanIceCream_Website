@@ -2,7 +2,7 @@
 
 import { motion, useReducedMotion } from "framer-motion";
 import Image from "next/image";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 
 const bases = [
   { id: "cup", name: "Cup", icon: "◒" },
@@ -45,11 +45,38 @@ export default function IceCreamBuilder() {
   const [topping, setTopping] = useState<ToppingId>("sprinkles");
   const [sauce, setSauce] = useState<SauceId>("chocolate");
   const [saved, setSaved] = useState(false);
+  const [saveMessage, setSaveMessage] = useState("");
   const reduceMotion = useReducedMotion();
+
+  useEffect(() => {
+    try {
+      const stored = sessionStorage.getItem("jic-ice-cream-creation");
+      if (!stored) return;
+      const creation = JSON.parse(stored) as Partial<{ base: BaseId; flavour: FlavourId; scoops: number; topping: ToppingId; sauce: SauceId }>;
+      if (bases.some((item) => item.id === creation.base)) setBase(creation.base as BaseId);
+      if (flavours.some((item) => item.id === creation.flavour)) setFlavour(creation.flavour as FlavourId);
+      if (creation.scoops === 1 || creation.scoops === 2 || creation.scoops === 3) setScoops(creation.scoops);
+      if (toppings.some((item) => item.id === creation.topping)) setTopping(creation.topping as ToppingId);
+      if (sauces.some((item) => item.id === creation.sauce)) setSauce(creation.sauce as SauceId);
+    } catch {
+      // A malformed saved draft should never block the builder.
+    }
+  }, []);
 
   const activeFlavour = useMemo(() => flavours.find((item) => item.id === flavour) ?? flavours[0], [flavour]);
   const activeSauce = useMemo(() => sauces.find((item) => item.id === sauce) ?? sauces[0], [sauce]);
   const creationName = `${scoops === 1 ? "Single" : scoops === 2 ? "Double" : "Triple"} ${activeFlavour.name} ${bases.find((item) => item.id === base)?.name}`;
+
+  const saveCreation = () => {
+    try {
+      sessionStorage.setItem("jic-ice-cream-creation", JSON.stringify({ base, flavour, scoops, topping, sauce }));
+      setSaveMessage("Saved for this visit.");
+      setSaved(true);
+      window.setTimeout(() => setSaved(false), 1600);
+    } catch {
+      setSaveMessage("This browser could not save the creation.");
+    }
+  };
 
   const shareCreation = async () => {
     const text = `My Janushan creation: ${creationName} with ${toppings.find((item) => item.id === topping)?.name}${sauce !== "none" ? ` and ${activeSauce.name} sauce` : ""}.`;
@@ -58,11 +85,11 @@ export default function IceCreamBuilder() {
         await navigator.share({ title: "My JIC Creation", text });
       } else {
         await navigator.clipboard.writeText(text);
-        setSaved(true);
-        window.setTimeout(() => setSaved(false), 1600);
+        setSaveMessage("Creation copied to clipboard.");
       }
     } catch {
-      // The visitor can dismiss the native share sheet without creating an error state.
+      // A cancelled native share is not a saved creation.
+      if (!navigator.share) setSaveMessage("Unable to copy the creation.");
     }
   };
 
@@ -146,9 +173,10 @@ export default function IceCreamBuilder() {
               <p>{toppings.find((item) => item.id === topping)?.name} · {activeSauce.name === "No Sauce" ? "No sauce" : `${activeSauce.name} sauce`}</p>
             </div>
             <div className="creation-actions">
-              <button type="button" className="button button-primary" onClick={() => { setSaved(true); window.setTimeout(() => setSaved(false), 1600); }}>{saved ? "Saved ✓" : "Save Creation"}</button>
+              <button type="button" className="button button-primary" onClick={saveCreation}>{saved ? "Saved ✓" : "Save Creation"}</button>
               <button type="button" className="button button-ghost" onClick={shareCreation}>Share</button>
             </div>
+            <p className="creation-save-status" role="status" aria-live="polite">{saveMessage}</p>
             <small>Concept preview only. Ordering will be connected when the Janushan backend/admin system is introduced.</small>
           </div>
         </div>

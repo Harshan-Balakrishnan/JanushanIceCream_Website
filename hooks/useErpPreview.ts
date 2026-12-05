@@ -4,6 +4,7 @@ import { doc, onSnapshot } from "firebase/firestore";
 import { db, firebaseConfigured } from "@/lib/firebase";
 import { projectWebsiteProducts } from "../contracts/publication-v1.cjs";
 import { defaultProducts, type Product } from "@/lib/catalog";
+import { readBoundedJson } from "@/lib/bounded-json.mjs";
 
 type State = "loading" | "live" | "unavailable" | "unconfigured";
 const legacyPreviewSetting = process.env.NEXT_PUBLIC_JIC_ERP_PREVIEW;
@@ -69,9 +70,7 @@ export function useErpPreview(editorial: Product[], editorialLive: boolean, edit
           if (!response.ok) throw new Error("ERP catalogue unavailable.");
           const contentType = (response.headers.get("content-type") ?? "").split(";")[0].trim().toLowerCase();
           if (contentType !== "application/json") throw new Error("ERP catalogue returned an unsupported response.");
-          const body = await response.text();
-          if (new TextEncoder().encode(body).byteLength > 500_000) throw new Error("ERP catalogue response is too large.");
-          const parsed: unknown = JSON.parse(body);
+          const parsed = await readBoundedJson(response);
           if (!disposed) {
             setPublication(parsed);
             setState("live");

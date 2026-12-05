@@ -54,6 +54,8 @@ import {
   type Promotion,
   type StoreSettings,
 } from "@/lib/catalog";
+import { FESTIVAL_THEMES, festivalTheme, validateFestivalSettings } from "@/lib/festival-theme";
+import FestivalBanner from "@/components/FestivalBanner";
 
 /* =========================================================
    TYPES
@@ -325,6 +327,32 @@ const schemas: Record<Tab, TabSchema> = {
         key: "orderPhone",
         label: "Order call number",
       },
+      {
+        key: "festivalMode",
+        label: "Custom festival schedule",
+        options: [
+          { value: "", label: "Off" },
+          { value: "scheduled", label: "Automatically during selected dates" },
+        ],
+      },
+      {
+        key: "festivalAutoFixed",
+        label: "Recurring Halloween and Christmas themes",
+        options: [
+          { value: "", label: "Off" },
+          { value: "on", label: "Automatically on 31 October and 25 December" },
+        ],
+      },
+      {
+        key: "festivalTheme",
+        label: "Festival design",
+        options: [
+          { value: "", label: "Choose a festival" },
+          ...Object.entries(FESTIVAL_THEMES).map(([value, theme]) => ({ value, label: theme.label })),
+        ],
+      },
+      { key: "festivalStartDate", label: "Festival date (Sri Lanka)", type: "date" },
+      { key: "festivalEndDate", label: "Festival ends (Sri Lanka date)", type: "date" },
       {
         key: "sortOrder",
         label: "Sort order",
@@ -646,6 +674,20 @@ export default function AdminDashboard() {
 
     if (!db) {
       return;
+    }
+
+    if (tab === "store") {
+      const issue = validateFestivalSettings({
+        festivalMode: editing.festivalMode,
+        festivalAutoFixed: editing.festivalAutoFixed,
+        festivalTheme: editing.festivalTheme,
+        festivalStartDate: editing.festivalStartDate,
+        festivalEndDate: editing.festivalEndDate,
+      });
+      if (issue) {
+        setStatus(issue);
+        return;
+      }
     }
 
     const rawId = String(
@@ -1365,6 +1407,14 @@ export default function AdminDashboard() {
               </div>
 
               {/* DOCUMENT ID */}
+
+              {tab === "store" && (
+                <div className="festival-admin-preview" aria-live="polite">
+                  <strong>Festival preview · website only</strong>
+                  {festivalTheme(editing.festivalTheme) ? <FestivalBanner theme={festivalTheme(editing.festivalTheme)!} /> : <p>Choose a festival design to preview its greeting.</p>}
+                  <small>The theme starts 7 days before the festival date. Dates use Sri Lanka time. A scheduled festival takes priority over recurring themes. Saving affects this website only; it does not change the app or ERP.</small>
+                </div>
+              )}
 
               <label>
                 Document ID

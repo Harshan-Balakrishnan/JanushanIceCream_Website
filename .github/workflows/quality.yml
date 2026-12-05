@@ -18,12 +18,12 @@ jobs:
       NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID: "000000000000"
       NEXT_PUBLIC_FIREBASE_APP_ID: 1:000000000000:web:ci-placeholder
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
           node-version: 22
           cache: npm
       - run: npm ci
       - run: node --test contracts/catalogue-v1.test.cjs contracts/publication-v1.test.cjs
-      - run: node --experimental-strip-types --test tests/promotion-window.test.mjs tests/scoop-match.test.mjs
+      - run: node --experimental-strip-types --test tests/promotion-window.test.mjs tests/scoop-match.test.mjs tests/bounded-json.test.mjs tests/festival-theme.test.mjs tests/festival-publication.test.mjs
       - run: npm run check
