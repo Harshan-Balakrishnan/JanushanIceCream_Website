@@ -55,6 +55,7 @@ import {
   type StoreSettings,
 } from "@/lib/catalog";
 import { FESTIVAL_THEMES, festivalTheme, validateFestivalSettings } from "@/lib/festival-theme";
+import { FestivalBanner } from "@/components/FestivalExperience";
 
 /* =========================================================
    TYPES
@@ -1401,7 +1402,7 @@ export default function AdminDashboard() {
               {tab === "store" && (
                 <div className="festival-admin-preview" aria-live="polite">
                   <strong>Festival preview · website only</strong>
-                  <p>{festivalTheme(editing.festivalTheme) ? FESTIVAL_THEMES[festivalTheme(editing.festivalTheme)!].greeting : "Choose a festival design to preview its greeting."}</p>
+                  {festivalTheme(editing.festivalTheme) ? <FestivalBanner theme={festivalTheme(editing.festivalTheme)!} /> : <p>Choose a festival design to preview its greeting.</p>}
                   <small>Dates use Sri Lanka time. Saving schedules this website only; it does not change the app or ERP.</small>
                 </div>
               )}
