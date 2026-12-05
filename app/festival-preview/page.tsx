@@ -1,5 +1,5 @@
 import { notFound } from "next/navigation";
-import { FestivalBanner } from "@/components/FestivalExperience";
+import FestivalBanner from "@/components/FestivalBanner";
 import { FESTIVAL_THEMES, type FestivalTheme } from "@/lib/festival-theme";
 
 export const metadata = { title: "Festival design preview", robots: { index: false, follow: false } };

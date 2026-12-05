@@ -55,7 +55,7 @@ import {
   type StoreSettings,
 } from "@/lib/catalog";
 import { FESTIVAL_THEMES, festivalTheme, validateFestivalSettings } from "@/lib/festival-theme";
-import { FestivalBanner } from "@/components/FestivalExperience";
+import FestivalBanner from "@/components/FestivalBanner";
 
 /* =========================================================
    TYPES
