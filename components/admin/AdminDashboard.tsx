@@ -351,7 +351,7 @@ const schemas: Record<Tab, TabSchema> = {
           ...Object.entries(FESTIVAL_THEMES).map(([value, theme]) => ({ value, label: theme.label })),
         ],
       },
-      { key: "festivalStartDate", label: "Festival starts (Sri Lanka date)", type: "date" },
+      { key: "festivalStartDate", label: "Festival date (Sri Lanka)", type: "date" },
       { key: "festivalEndDate", label: "Festival ends (Sri Lanka date)", type: "date" },
       {
         key: "sortOrder",
@@ -1412,7 +1412,7 @@ export default function AdminDashboard() {
                 <div className="festival-admin-preview" aria-live="polite">
                   <strong>Festival preview · website only</strong>
                   {festivalTheme(editing.festivalTheme) ? <FestivalBanner theme={festivalTheme(editing.festivalTheme)!} /> : <p>Choose a festival design to preview its greeting.</p>}
-                  <small>Dates use Sri Lanka time. A scheduled festival takes priority over recurring themes. Saving affects this website only; it does not change the app or ERP.</small>
+                  <small>The theme starts 7 days before the festival date. Dates use Sri Lanka time. A scheduled festival takes priority over recurring themes. Saving affects this website only; it does not change the app or ERP.</small>
                 </div>
               )}
 

@@ -47,15 +47,15 @@ export function validateFestivalSettings(settings: FestivalSettings): string | n
 export function activeFestival(settings: FestivalSettings, now: number): FestivalTheme | null {
   if (!Number.isFinite(now) || validateFestivalSettings(settings)) return null;
   if (settings.festivalMode === "scheduled") {
-    const start = localDay(settings.festivalStartDate)! - 330 * 60000;
+    const start = localDay(settings.festivalStartDate)! - 7 * 86400000 - 330 * 60000;
     const end = localDay(settings.festivalEndDate)! - 330 * 60000 + 86400000;
     if (now >= start && now < end) return festivalTheme(settings.festivalTheme);
   }
   if (settings.festivalAutoFixed === "on") {
     const local = new Date(now + 330 * 60000);
     const month = local.getUTCMonth() + 1, day = local.getUTCDate();
-    if (month === 10 && day === 31) return "halloween";
-    if (month === 12 && day === 25) return "christmas";
+    if (month === 10 && day >= 24 && day <= 31) return "halloween";
+    if (month === 12 && day >= 18 && day <= 25) return "christmas";
   }
   return null;
 }
