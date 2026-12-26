@@ -88,6 +88,7 @@ export default function ProductUniverse() {
     return [...filtered].sort((a, b) => Number(b.featured) - Number(a.featured) || a.sortOrder - b.sortOrder);
   }, [products, category, search, sort]);
 
+  const productOrder = JSON.stringify(visibleProducts.map(product => product.id));
   const setActiveProduct = useCallback((index: number) => {
     activeRef.current = index;
     setActive(index);
@@ -119,7 +120,7 @@ export default function ProductUniverse() {
     if (!track) return;
     setActiveProduct(0);
     requestAnimationFrame(() => track.scrollTo({ left: 0, behavior: "auto" }));
-  }, [search, category, sort, setActiveProduct]);
+  }, [productOrder, setActiveProduct]);
 
   useEffect(() => {
     const track = trackRef.current;

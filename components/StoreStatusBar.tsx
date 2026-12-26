@@ -13,7 +13,7 @@ export default function StoreStatusBar() {
     restricted || preview ? "Check before you visit" : "Plan your pickup";
   const advice = paused ? "If you already arranged a collection, call the shop to check your time." :
     notice || restricted || preview ? "Call us for current hours, flavours and collection times." :
-    typeof settings?.message === "string" && settings.message.trim() || "Call ahead to confirm flavours and a collection time.";
+    (typeof settings?.message === "string" && settings.message.trim()) || "Call ahead to confirm flavours and a collection time.";
   return (
     <section id="discover" className="pickup-desk" aria-labelledby="pickup-title">
       <div className="pickup-copy" role="status">

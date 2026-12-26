@@ -24,34 +24,8 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
+      - run: npm audit --audit-level=high
       - run: node --test contracts/catalogue-v1.test.cjs contracts/publication-v1.test.cjs
       - run: node --experimental-strip-types --test tests/promotion-window.test.mjs tests/scoop-match.test.mjs tests/bounded-json.test.mjs tests/festival-theme.test.mjs tests/festival-publication.test.mjs tests/pickup.test.mjs
       - run: npm run check
-
-  dependency-review:
-    runs-on: ubuntu-latest
-    permissions:
-      contents: read
-    steps:
-      - uses: actions/checkout@v7
-        with:
-          persist-credentials: false
-      - uses: actions/setup-node@v7
-        with:
-          node-version: 22
-      - name: Evaluate patched transitive dependencies without changing framework majors
-        run: |
-          cp package-lock.json "$RUNNER_TEMP/baseline.json"
-          npm pkg set 'overrides.@grpc/grpc-js=^1.14.0' 'overrides.postcss=^8.5.23'
-          npm install --ignore-scripts --package-lock-only --no-fund
-          npm audit fix --ignore-scripts --package-lock-only --no-fund || echo "Verify remaining audit report"
-          node <<'NODE'
-          const prior = require(process.env.RUNNER_TEMP + '/baseline.json').packages;
-          const after = require('./package-lock.json').packages;
-          for (const name of new Set([...Object.keys(prior), ...Object.keys(after)])) {
-            if (JSON.stringify(prior[name]) !== JSON.stringify(after[name])) {
-              console.log('CANDIDATE',JSON.stringify([name, after[name] || null]));
-            }
-          }
-          NODE
-          npm audit
+      - run: node --test tests/built-home.test.mjs

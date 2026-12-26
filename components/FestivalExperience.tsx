@@ -1,8 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { useCatalogCollection } from "@/hooks/useCatalogCollection";
-import { defaultStoreSettings, type StoreSettings } from "@/lib/catalog";
+import { useShop } from "@/components/ShopProvider";
 import { activeFestival, festivalTheme } from "@/lib/festival-theme";
 import { parseFestivalSnapshot, previewFestivalUrl, type PublishedFestival } from "@/lib/festival-publication";
 import { readBoundedJson } from "@/lib/bounded-json.mjs";
@@ -13,7 +12,7 @@ const configured = preview && Boolean(process.env.NEXT_PUBLIC_ERP_FESTIVAL_URL);
 const endpoint = configured ? previewFestivalUrl(process.env.NEXT_PUBLIC_ERP_FESTIVAL_URL || "") : null;
 
 export default function FestivalExperience() {
-  const { items, live } = useCatalogCollection<StoreSettings>("storeSettings", defaultStoreSettings);
+  const { settings } = useShop();
   const [now, setNow] = useState(0);
   const [published, setPublished] = useState<PublishedFestival | null>(null);
   useEffect(() => {
@@ -56,7 +55,7 @@ export default function FestivalExperience() {
   }, [published]);
   const theme = configured
     ? (published && now < published.expiresAt ? festivalTheme(published.theme) : null)
-    : (live && items[0] ? activeFestival(items[0], now) : null);
+    : (settings ? activeFestival(settings, now) : null);
   if (!theme) return null;
   return <FestivalBanner theme={theme} />;
 }

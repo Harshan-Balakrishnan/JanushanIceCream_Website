@@ -26,7 +26,8 @@ export function ShopProvider({ children }: { children: ReactNode }) {
   const locations = useCatalogCollection<LocationItem>("locations", []);
   const settings = store.live ? store.items.find(item => item.id === "current") ??
     (store.items.length === 1 ? store.items[0] : undefined) : undefined;
-  const location = locations.live ? locations.items[0] : undefined;
+  const location = locations.live ? locations.items.find(item => item.id === "vavuniya") ??
+    (locations.items.length === 1 ? locations.items[0] : undefined) : undefined;
   const phone = shopPhone(settings?.orderPhone) ?? defaultPhone;
   const whatsapp = locations.items.length === 1 ? shopPhone(location?.whatsapp) : null;
   const [notice, setNotice] = useState<PickupNotice | null>(null);

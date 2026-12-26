@@ -155,6 +155,7 @@ const schemas: Record<Tab, TabSchema> = {
         key: "availability",
         label: "Stock status",
         options: [
+          { value: "", label: "Call to confirm" },
           { value: "in-stock", label: "Available today" },
           { value: "low-stock", label: "Limited today" },
           { value: "sold-out", label: "Sold out" },
@@ -1580,8 +1581,8 @@ export default function AdminDashboard() {
                   <input
                     type="checkbox"
                     checked={
-                      editing.active !==
-                      false
+                      editing.active ===
+                      true
                     }
                     onChange={(
                       event
@@ -1606,8 +1607,8 @@ export default function AdminDashboard() {
                     <input
                       type="checkbox"
                       checked={
-                        editing.featured !==
-                        false
+                        editing.featured ===
+                        true
                       }
                       onChange={(
                         event

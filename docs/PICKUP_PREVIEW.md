@@ -10,3 +10,7 @@ Product enquiries open a draft in WhatsApp. Only a published in-stock or low-sto
 2. Test the busy, paused and call-first states across a background tab, an offline transition and expiry. Check the phone links on the menu, FAQ and contact sections. Confirm a WhatsApp draft without sending it.
 3. NEXT_PUBLIC_JIC_OWNER_LINK=true enables the separate sign-in link inside the authenticated admin area. Public environment values are visible to browsers. Only use an approved public-facing gateway origin. Never put credentials in a URL. The admin page stays disabled on Vercel previews.
 4. In an isolated test project, check record edits with mixed-case IDs, concurrent saves, duplicate creates and starter imports. Starter imports now skip existing records. Rebuild with both switches false to remove the advisory feed and admin shortcut.
+
+## Dependency verification
+
+The lockfile uses updated gRPC and PostCSS versions via npm overrides within their existing major series. The overrides supersede narrower ranges selected by Firestore and Next. Re-evaluate them when updating Firebase or Next. Verify login, Firestore listeners and admin transactions against an isolated Firebase project before release. The CI build uses placeholder credentials and cannot validate those live operations.
