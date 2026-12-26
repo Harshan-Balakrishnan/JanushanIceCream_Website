@@ -39,12 +39,19 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version: 22
-      - name: Review locked runtime and build dependencies
+      - name: Evaluate patched transitive dependencies without changing framework majors
         run: |
-          npm audit --omit=dev || echo 'Review runtime report'
-          npm audit || echo 'Review full report'
-      - name: Show compatible lockfile changes for review
-        run: |
-          npm audit fix --ignore-scripts --package-lock-only --no-fund || echo 'Review residual report'
-          git diff --ignore-space-at-eol --stat -- package-lock.json
-          git diff --ignore-space-at-eol -U2 -- package-lock.json
+          cp package-lock.json "$RUNNER_TEMP/baseline.json"
+          npm pkg set 'overrides.@grpc/grpc-js=^1.14.0' 'overrides.postcss=^8.5.23'
+          npm install --ignore-scripts --package-lock-only --no-fund
+          npm audit fix --ignore-scripts --package-lock-only --no-fund || echo "Verify remaining audit report"
+          node <<'NODE'
+          const prior = require(process.env.RUNNER_TEMP + '/baseline.json').packages;
+          const after = require('./package-lock.json').packages;
+          for (const name of new Set([...Object.keys(prior), ...Object.keys(after)])) {
+            if (JSON.stringify(prior[name]) !== JSON.stringify(after[name])) {
+              console.log('CANDIDATE',JSON.stringify([name, after[name] || null]));
+            }
+          }
+          NODE
+          npm audit
