@@ -2,6 +2,7 @@
 
 import { useMemo, useState } from "react";
 import Image from "next/image";
+import { useShop } from "@/components/ShopProvider";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import type { Product } from "@/lib/catalog";
 import { matchScoop, type ScoopMood } from "@/lib/scoop-match";
@@ -15,6 +16,7 @@ const moods: ReadonlyArray<{id:ScoopMood; emoji:string; label:string; detail:str
 ];
 
 export default function ScoopFinder({products,live,onChoose}:{products:Product[];live:boolean;onChoose:(p:Product)=>void}) {
+  const { phone } = useShop();
   const [mood,setMood] = useState<ScoopMood>("surprise");
   const reduceMotion = useReducedMotion();
   const pick = useMemo(() => matchScoop(products,mood,live),[products,mood,live]);
@@ -42,7 +44,7 @@ export default function ScoopFinder({products,live,onChoose}:{products:Product[]
           </motion.div>:<motion.div className="jic-match-empty" key={live?"no-match":"not-live"} initial={reduceMotion?false:{opacity:0}} animate={{opacity:1}} transition={{duration:reduceMotion?0:.2}}>
             <span aria-hidden="true">🍨</span><h4>{live?"No matching treat right now":"Let’s confirm today’s menu"}</h4>
             <p>{live?"Try another mood or explore the full menu.":"We won’t guess your price or availability while the live catalogue is unavailable."}</p>
-            <a className="button button-ghost" href="tel:+94776015041">Ask Janushan</a>
+            <a className="button button-ghost" href={`tel:${phone}`}>Ask Janushan</a>
           </motion.div>}
         </AnimatePresence>
         <p className="jic-match-note">Suggestions use published menu descriptions only, not AI-generated product claims. Confirm ingredients, allergens and stock with our team.</p>

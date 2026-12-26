@@ -6,6 +6,7 @@ import "./story-finale.css";
 import "./final-polish.css";
 import "./scoop-finder.css";
 import "./festival.css";
+import "./pickup.css";
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),

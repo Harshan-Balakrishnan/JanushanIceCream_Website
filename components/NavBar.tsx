@@ -4,7 +4,7 @@ import Image from "next/image";
 import { useEffect, useRef, useState } from "react";
 
 const links = [
-  ["Discover", "#discover"],
+  ["Pickup", "#discover"],
   ["Menu", "#menu"],
   ["Flavours", "#flavours"],
   ["Our Story", "#story"],

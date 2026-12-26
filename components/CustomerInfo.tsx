@@ -1,4 +1,10 @@
+"use client";
+
+import { useShop } from "@/components/ShopProvider";
+import { displayPhone } from "@/lib/pickup";
+
 export default function CustomerInfo() {
+  const { phone } = useShop();
   const faqs = [
     {
       q: "Where is Janushan Ice Cream?",
@@ -6,7 +12,7 @@ export default function CustomerInfo() {
     },
     {
       q: "How can I place an order?",
-      a: "Call +94 77 601 5041 to place an order. We will confirm today’s availability with you.",
+      a: `Call ${displayPhone(phone)} to ask about pickup. Please wait for the shop to confirm availability and a collection time.`,
     },
     {
       q: "What flavours are available?",
@@ -14,7 +20,7 @@ export default function CustomerInfo() {
     },
     {
       q: "How can I check today's opening hours?",
-      a: "Opening times can change. Call +94 77 601 5041 before visiting if you need to confirm today's hours.",
+      a: `Call ${displayPhone(phone)} before visiting to confirm today’s hours.`,
     },
   ];
 

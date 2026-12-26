@@ -5,6 +5,8 @@ import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useCatalogCollection } from "@/hooks/useCatalogCollection";
 import { useErpPreview, erpPreviewEnabled } from "@/hooks/useErpPreview";
+import { PickupEnquiry } from "@/components/PickupEnquiry";
+import { useShop } from "@/components/ShopProvider";
 import ScoopFinder from "@/components/ScoopFinder";
 import { defaultProducts, type Product } from "@/lib/catalog";
 
@@ -41,6 +43,7 @@ function menuBadgeLabel(badge?: Product["menuBadge"]) {
 }
 
 export default function ProductUniverse() {
+  const { phone } = useShop();
   const source = useCatalogCollection<Product>("products", defaultProducts);
   const { items: rawProducts, live, state } = useErpPreview(source.items, source.live, source.state);
   const products = useMemo(() => rawProducts.filter((p) => typeof p.name === "string" && typeof p.eyebrow === "string" && typeof p.blurb === "string" && typeof p.image === "string" && p.image.length > 0 && Number.isFinite(p.price) && p.price >= 0), [rawProducts]);
@@ -64,6 +67,10 @@ export default function ProductUniverse() {
     () => menuCategories.filter((item) => item === "All" || products.some((product) => categoryForProduct(product) === item)),
     [products],
   );
+
+  useEffect(() => {
+    if (!availableCategories.includes(category)) setCategory("All");
+  }, [availableCategories, category]);
 
   const visibleProducts = useMemo(() => {
     const term = search.trim().toLocaleLowerCase();
@@ -112,7 +119,7 @@ export default function ProductUniverse() {
     if (!track) return;
     setActiveProduct(0);
     requestAnimationFrame(() => track.scrollTo({ left: 0, behavior: "auto" }));
-  }, [visibleProducts, setActiveProduct]);
+  }, [search, category, sort, setActiveProduct]);
 
   useEffect(() => {
     const track = trackRef.current;
@@ -156,7 +163,7 @@ export default function ProductUniverse() {
   }, [visibleProducts.length]);
 
   useEffect(() => {
-    if (!selected) return;
+    if (!selectedId) return;
     const previousOverflow = document.body.style.overflow;
     const previouslyFocused = document.activeElement instanceof HTMLElement
       ? document.activeElement
@@ -199,7 +206,7 @@ export default function ProductUniverse() {
       window.removeEventListener("keydown", onKey);
       previouslyFocused?.focus();
     };
-  }, [selected]);
+  }, [selectedId]);
 
   const selectedAvailability = live ? selected?.availability : undefined;
   const selectedSoldOut = selectedAvailability === "sold-out";
@@ -210,9 +217,9 @@ export default function ProductUniverse() {
       <div className="product-section-head">
         <div>
           <p className="section-kicker">CHOOSE YOUR CRAVING</p>
-          <h2 id="craving-title">Scroll into your <em>next favourite.</em></h2>
+          <h2 id="craving-title">Choose your <em>favourite.</em></h2>
         </div>
-        <p className="product-section-copy">Find your favourite faster. Filter the menu, search by name, or sort by price — then tap any treat for details.</p>
+        <p className="product-section-copy">Tap a treat to check its price and ask about pickup in Nelukkulam.</p>
       </div>
 
       {erpPreviewEnabled && <p className="product-source-note" role="status">ERP catalogue preview · Confirm stock and order acceptance with Janushan. No stock is reserved from this preview.</p>}
@@ -309,8 +316,10 @@ export default function ProductUniverse() {
         <div className="product-empty-state">
           <span aria-hidden="true">🍦</span>
           <h3>{state === "loading" ? "Loading the menu" : !live ? "Menu temporarily unavailable" : "No treats found"}</h3>
-          <p>{live ? "Try another search or choose a different category." : "Please contact Janushan to confirm the current menu and prices."}</p>
-          <button className="button button-primary" type="button" onClick={() => { setSearch(""); setCategory("All"); setSort("featured"); }}>Show all products</button>
+          <p>{live && products.length ? "Try another search or choose a different category." : "Please contact Janushan to confirm the current menu and prices."}</p>
+          {live && products.length > 0 ? (
+            <button className="button button-primary" type="button" onClick={() => { setSearch(""); setCategory("All"); setSort("featured"); }}>Show all products</button>
+          ) : <a className="button button-primary" href={`tel:${phone}`}>Call the shop</a>}
         </div>
       )}
       <p className="product-source-note">{live ? "Current JIC catalogue. Confirm actual stock and orders by phone." : "Current prices and availability cannot be verified."}</p>
@@ -327,9 +336,9 @@ export default function ProductUniverse() {
                 <div className="modal-price">{live ? `Rs. ${formatter.format(selected.price)}/-` : "Price on enquiry"}</div>
                 <span className={`product-stock product-stock-modal is-${selectedAvailability ?? "unknown"}`}>{stockLabel(selectedAvailability)}</span>
                 <p>{selected.blurb}</p>
-                <div className="modal-actions"><a className="button button-primary" href="tel:+94776015041">{selectedSoldOut || !live ? "Call to check availability" : "Call to confirm order +94 77 601 5041"}</a><a className="button button-ghost" href="#flavours" onClick={() => setSelectedId(null)}>Explore Flavours</a></div>
-                <small className="modal-order-note">{selectedSoldOut ? "This flavour is unavailable right now. Call us to check when it will return." : "Call +94 77 601 5041 to place an order and confirm availability."}</small>
-                <small className="modal-future">Product details can be managed from the JIC Control Room when Firebase is connected.</small>
+                <PickupEnquiry key={selected.id} name={selected.name}
+                  available={live && (selectedAvailability === "in-stock" || selectedAvailability === "low-stock")}
+                  soldOut={selectedSoldOut} />
               </div>
             </motion.div>
           </motion.div>

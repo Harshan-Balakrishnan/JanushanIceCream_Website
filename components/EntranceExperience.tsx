@@ -266,8 +266,8 @@ export default function EntranceExperience() {
           <span><b>5 signature flavours</b><small>Pick your favourite</small></span>
         </div>
         <div className="hero-actions">
-          <a className="button button-primary" href="#discover">Discover Janushan</a>
-          <a className="button button-ghost" href="#flavours">Explore Flavours</a>
+          <a className="button button-primary" href="#menu">Explore the menu</a>
+          <a className="button button-ghost" href="#discover">Plan a pickup</a>
         </div>
         <div className="home-social-links" aria-label="Janushan Ice Cream social links">
           <a className="home-social-link facebook" href="https://www.facebook.com/janushanicecream" target="_blank" rel="noreferrer" aria-label="Janushan Ice Cream on Facebook">
@@ -285,7 +285,7 @@ export default function EntranceExperience() {
       <motion.a
         className="scroll-cue"
         href="#discover"
-        aria-label="Scroll to discover Janushan Ice Cream"
+        aria-label="Scroll to pickup information"
         initial={reduceMotion ? false : { opacity: 0 }}
         animate={reduceMotion ? undefined : { opacity: 1 }}
         transition={{ duration: 0.8, delay: 2.65 }}

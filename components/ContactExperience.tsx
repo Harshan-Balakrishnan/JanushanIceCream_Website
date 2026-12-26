@@ -1,4 +1,10 @@
+"use client";
+
+import { useShop } from "@/components/ShopProvider";
+import { displayPhone } from "@/lib/pickup";
+
 export default function ContactExperience() {
+  const { phone } = useShop();
   return (
     <section className="contact-world section" id="contact">
       <div className="contact-glow" />
@@ -9,10 +15,10 @@ export default function ContactExperience() {
         </h2>
         <p>
           For product enquiries, shop information, availability or orders,
-          reach Janushan Ice Cream directly. For the fastest response, call our order line.
+          reach Janushan Ice Cream directly. Call the shop to confirm a pickup time.
         </p>
         <div className="contact-quick-links">
-          <a className="button button-primary" href="tel:+94776015041">Call to order +94 77 601 5041</a>
+          <a className="button button-primary" href={`tel:${phone}`}>Call the shop {displayPhone(phone)}</a>
           <a className="button button-ghost" href="https://www.google.com/search?q=Janushan+Ice+Cream+Vavuniya" target="_blank" rel="noreferrer">Leave a Google Review ↗</a>
         </div>
       </div>
@@ -29,12 +35,12 @@ export default function ContactExperience() {
         </a>
 
         <a
-          href="tel:+94776015041"
+          href={`tel:${phone}`}
           className="contact-card"
         >
           <span>02</span>
-          <small>CALL TO ORDER</small>
-          <strong>+94 77 601 5041</strong>
+          <small>PICKUP ENQUIRIES</small>
+          <strong>{displayPhone(phone)}</strong>
           <i>↗</i>
         </a>
 

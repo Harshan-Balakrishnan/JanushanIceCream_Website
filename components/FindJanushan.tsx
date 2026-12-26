@@ -1,6 +1,7 @@
 "use client";
 
-import { useCatalogCollection } from "@/hooks/useCatalogCollection";
+import { useShop } from "@/components/ShopProvider";
+import { displayPhone, shopPhone } from "@/lib/pickup";
 import type { LocationItem } from "@/lib/catalog";
 
 const JANUSHAN_MAP_URL =
@@ -19,19 +20,25 @@ const fallback: LocationItem[] = [
   },
 ];
 
+function safeMapLink(value: unknown) {
+  try {
+    const url = new URL(String(value));
+    if (url.protocol === "https:" && !url.username && !url.password &&
+        ["maps.app.goo.gl","maps.google.com","www.google.com","google.com"].includes(url.hostname) &&
+        (url.hostname.startsWith("maps.") || url.pathname.startsWith("/maps"))) return url.href;
+  } catch { /* Use the shop pin. */ }
+  return JANUSHAN_MAP_URL;
+}
+
 export default function FindJanushan() {
-  const { items: locations, live } = useCatalogCollection<LocationItem>(
-    "locations",
-    fallback,
-  );
-  const loc = locations[0] || fallback[0];
-  const maps = loc.mapUrl || JANUSHAN_MAP_URL;
+  const { phone, location } = useShop();
+  const loc = location ?? fallback[0];
+  const maps = safeMapLink(loc.mapUrl);
 
   // Use the shop's verified coordinates rather than geocoding the street address.
   const embed =
     "https://www.google.com/maps?q=8.7563918,80.4542663&z=18&output=embed";
-  const tel = loc.phone.replace(/\s/g, "");
-  const orderPhone = "94776015041";
+  const tel = shopPhone(loc.phone) ?? phone;
 
   return (
     <section className="find-world section" id="locations">
@@ -41,9 +48,7 @@ export default function FindJanushan() {
           Find your next <em>scoop.</em>
         </h2>
         <p>
-          {live
-            ? "Locations are managed live from the JIC Control Room."
-            : "JIC is at Nelukkulam, Vavuniya. Call us to confirm availability before you visit."}
+          Call ahead to check flavours and collection times before you travel.
         </p>
       </div>
 
@@ -70,11 +75,11 @@ export default function FindJanushan() {
           <div className="location-contact-grid">
             <a href={`tel:${tel}`}>
               <small>PHONE</small>
-              <strong>{loc.phone}</strong>
+              <strong>{displayPhone(tel)}</strong>
             </a>
-            <a href={`tel:+${orderPhone}`}>
-              <small>CALL TO ORDER</small>
-              <strong>+94 77 601 5041</strong>
+            <a href={`tel:${phone}`}>
+              <small>PICKUP ENQUIRIES</small>
+              <strong>{displayPhone(phone)}</strong>
             </a>
           </div>
         </article>
@@ -89,7 +94,7 @@ export default function FindJanushan() {
           />
           <div className="map-badge">
             <span>JIC</span>
-            <strong>{loc.name.toUpperCase()}</strong>
+            <strong>{(loc.name || fallback[0].name).toUpperCase()}</strong>
           </div>
         </div>
       </div>
