@@ -27,3 +27,24 @@ jobs:
       - run: node --test contracts/catalogue-v1.test.cjs contracts/publication-v1.test.cjs
       - run: node --experimental-strip-types --test tests/promotion-window.test.mjs tests/scoop-match.test.mjs tests/bounded-json.test.mjs tests/festival-theme.test.mjs tests/festival-publication.test.mjs tests/pickup.test.mjs
       - run: npm run check
+
+  dependency-review:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - name: Review locked runtime and build dependencies
+        run: |
+          npm audit --omit=dev || echo 'Review runtime report'
+          npm audit || echo 'Review full report'
+      - name: Show compatible lockfile changes for review
+        run: |
+          npm audit fix --ignore-scripts --package-lock-only --no-fund || echo 'Review residual report'
+          git diff --ignore-space-at-eol --stat -- package-lock.json
+          git diff --ignore-space-at-eol -U2 -- package-lock.json
