@@ -114,6 +114,12 @@ export default function ProductUniverse({reviewBuild = false}: {reviewBuild?: bo
   }, [filter, products, query, sort]);
   const loading = state === "loading" && !products.length;
   return <section className="jic-list" id="menu" aria-labelledby="menu-title">
+    <div className="sundae-sky" aria-hidden="true">
+      <div className="cone-orbit">
+        <i className="wafer"/><i className="scoop mango"/><i className="scoop berry"/><i className="scoop milk"/>
+        <i className="cherry"/>{Array.from({length:16},(_,i)=><b key={i} style={{transform:"rotateY("+i*22.5+"deg) translateZ(112px) rotate("+i*29+"deg)"}} />)}
+      </div>
+    </div>
     <div className="treat-heading">
       <div><p>NELUKKULAM · VAVUNIYA</p><h1 id="menu-title">The JIC <em>menu</em></h1></div>
       <div className="treat-tools">
@@ -136,7 +142,12 @@ export default function ProductUniverse({reviewBuild = false}: {reviewBuild?: bo
     <p className="treat-count" role="status">{loading ? "Loading the menu…" : products.length ?
       visible.length+" of "+products.length+" treats" : live ? "No treats published yet" : "Menu temporarily unavailable"}</p>
     {visible.length > 0 ? <div className="treat-grid">
-      {visible.map(p => <button type="button" className="treat" key={p.id} aria-haspopup="dialog" onClick={()=>setSelection(p.id)}>
+      {visible.map(p => <button type="button" className="treat" onPointerMove={event=>{
+          if(event.pointerType!=="mouse")return;
+          const card=event.currentTarget, box=card.getBoundingClientRect();
+          card.style.setProperty("--yaw", ((event.clientX-box.left)/box.width*10-5)+"deg");
+          card.style.setProperty("--pitch", (5-(event.clientY-box.top)/box.height*10)+"deg");
+        }} key={p.id} aria-haspopup="dialog" onClick={()=>setSelection(p.id)}>
         <ProductPhoto product={p} />
         <span className="treat-meta">
           <small>{category(p)}</small>
