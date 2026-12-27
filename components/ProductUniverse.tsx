@@ -116,8 +116,27 @@ export default function ProductUniverse({reviewBuild = false}: {reviewBuild?: bo
   return <section className="jic-list" id="menu" aria-labelledby="menu-title">
     <div className="sundae-sky" aria-hidden="true">
       <div className="cone-orbit">
-        <i className="wafer"/><i className="scoop mango"/><i className="scoop berry"/><i className="scoop milk"/>
-        <i className="cherry"/>{Array.from({length:16},(_,i)=><b key={i} style={{transform:"rotateY("+i*22.5+"deg) translateZ(112px) rotate("+i*29+"deg)"}} />)}
+        <svg className="harsh-greeting" viewBox="0 0 180 192" fill="url(#jic-cream)" stroke="#071438" strokeWidth="3.5" strokeLinejoin="round" strokeLinecap="round">
+        <defs>
+          <radialGradient id="jic-cream" cx=".37" cy=".27" r=".8"><stop stopColor="#fff"/><stop offset=".65" stopColor="#fff5df"/><stop offset="1" stopColor="#efae58"/></radialGradient>
+          <linearGradient id="jic-waffle"><stop stopColor="#b86013"/><stop offset=".44" stopColor="#ffcf6a"/><stop offset="1" stopColor="#dc781b"/></linearGradient>
+          <pattern id="jic-check" width="16" height="16" patternUnits="userSpaceOnUse"><path d="M0 0L16 16M0 16L16 0" stroke="#a95518" strokeWidth="1.5"/></pattern>
+        </defs>
+        <ellipse cx="86" cy="184" rx="52" ry="5" fill="#001446" opacity=".4" stroke="none"/>
+        <g><path d="M75 140L61 170H47L60 132M95 138L109 169H123L107 133"/>
+        {[0,1].map(i=><g key={i} transform={i?"translate(170 0) scale(-1 1)":""}><path d="M67 162Q48 153 32 170Q21 189 68 181Z" fill="#104abb"/><path d="M32 170Q44 162 51 179L29 178Z"/><path d="M29 177Q49 181 68 175L69 182Q23 190 29 177Z" fill="white"/><path d="M48 163L57 174" stroke="#ed193d" strokeWidth="6"/></g>)}</g>
+        <path d="M47 101Q23 116 34 132Q46 144 53 129L45 121L58 114Z"/>
+        <g className="harsh-wave"><path d="M116 108Q146 110 148 86L162 88Q159 128 117 124Z"/>
+        <path d="M149 94Q140 89 137 79Q135 71 144 75L147 78L145 62Q148 56 152 63L155 73L158 56Q163 52 165 59L164 73L172 64Q179 63 176 71L170 81Q178 80 175 87Q166 100 149 94Z"/></g>
+        <path d="M43 98L85 163L127 98Z" fill="url(#jic-waffle)"/><path d="M43 98L85 163L127 98Z" fill="url(#jic-check)"/>
+        <path d="M36 91Q85 107 131 89Q131 113 85 122Q39 113 36 91Z" fill="#0a39a6"/>
+        <path d="M113 101Q135 93 139 106Q133 116 119 111Q118 126 105 130Q101 113 113 101Z" fill="#ec1538"/>
+        <g className="harsh-head">
+        <path d="M35 84Q19 69 39 51Q34 32 74 25Q92 21 93 14Q80 23 79 15Q83 1 103 5Q123 9 115 33Q136 39 130 55Q150 70 133 87Q133 108 116 97Q88 110 57 98Q40 111 35 84Z"/>
+        <path d="M115 33Q110 51 91 44Q82 39 91 34M39 51Q50 42 64 43" fill="none"/>
+        {[60,107].map(x=><g key={x}><path d={`M${x-8} 54q8 -7 15 -2`} fill="none"/><g className="harsh-eye"><ellipse cx={x} cy="67" rx="9" ry="12" fill="white"/><ellipse cx={x+1} cy="68" rx="6" ry="9" fill="#164bba"/><circle cx={x+3} cy="64" r="3" fill="white" stroke="none"/></g><ellipse cx={x+(x===60?-9:9)} cy="81" rx="7" ry="3.6" fill="#ff9283" stroke="none"/></g>)}
+        <path d="M70 81Q84 87 98 80Q85 107 70 81Z" fill="#aa0c25"/><path d="M80 90Q84 87 89 90" stroke="#ff7167"/>
+        </g></svg>{Array.from({length:16},(_,i)=><b key={i} style={{transform:"rotateY("+i*22.5+"deg) translateZ(112px) rotate("+i*29+"deg)"}} />)}
       </div>
     </div>
     <div className="treat-heading">

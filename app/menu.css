@@ -126,3 +126,16 @@
 @media(max-width:600px){.sundae-sky{height:112px;transform:scale(.64);transform-origin:50% 0}.sundae-sky+.treat-heading{padding-top:8px}}
 
 .treat-info .treat-photo img{object-fit:contain;padding:0}
+
+.harsh-greeting{position:absolute;inset:0;width:100%;height:100%;overflow:visible;transform:translateZ(8px)}
+.harsh-wave{transform-origin:123px 115px}
+.harsh-eye{transform-origin:50% 50%;transform-box:fill-box}
+.harsh-head{transform-origin:85px 99px}
+@media(prefers-reduced-motion:no-preference){
+ .harsh-wave{animation:harsh-wave 4.2s ease-in-out infinite}
+ .harsh-eye{animation:harsh-blink 4.7s linear infinite}
+ .harsh-head{animation:harsh-nod 4.2s ease-in-out infinite}
+ @keyframes harsh-wave{0%,44%,100%{transform:rotate(0)}10%,30%{transform:rotate(14deg)}20%,38%{transform:rotate(-9deg)}}
+ @keyframes harsh-blink{0%,43%,47%,100%{transform:scaleY(1)}45%{transform:scaleY(.07)}}
+ @keyframes harsh-nod{0%,40%,100%{transform:rotate(0)}20%{transform:rotate(-6deg)}}
+}
