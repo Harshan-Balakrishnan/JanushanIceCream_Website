@@ -12,6 +12,9 @@ test("the pre-rendered homepage offers a safe collection fallback", () => {
   assert.doesNotMatch(html, /CHOOSE YOUR CRAVING|product-universe|Choose your <em>favourite/i);
   const menu = readFileSync(".next/server/app/menu.html", "utf8");
   assert.match(menu, /id="menu-title"/);
+  if (process.env.VERCEL_ENV !== "preview") {
+    assert.doesNotMatch(menu, /Photo preview|class="treat"|Rs\. [0-9]/);
+  }
   assert.match(html, /Check before you visit/);
   assert.match(html, /href="tel:\+94776015041"/);
   assert.match(html, /href="https:\/\/wa\.me\/94776015041"/);

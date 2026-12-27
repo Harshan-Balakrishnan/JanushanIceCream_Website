@@ -9,6 +9,7 @@
 .menu-page :where(button,input,select),.treat-info button { font:inherit; color:inherit; }
 .menu-page :where(button,select),.treat-info button { cursor:pointer }
 .menu-page :focus-visible,.treat-info :focus-visible {outline:3px solid #fdc24c;outline-offset:3px}
+.treat-review {color:#ffdf9d; font-size:.94rem; line-height:1.55; margin:0 0 1.25rem;}
 .jic-rail,.jic-list { width:min(100%,1300px);margin:auto; }
 .jic-rail {display:flex;align-items:center;justify-content:space-between;padding:18px 0;gap:8px;border-bottom:1px solid #ffffff32}
 .jic-rail a {display:flex;align-items:center;gap:10px;font-weight:760;line-height:1.14;min-height:46px}

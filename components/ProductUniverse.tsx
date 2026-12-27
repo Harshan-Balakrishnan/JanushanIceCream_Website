@@ -3,7 +3,8 @@
 import Image from "next/image";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useCatalogCollection } from "@/hooks/useCatalogCollection";
-import { useErpPreview } from "@/hooks/useErpPreview";
+import { menuOrigin } from "@/lib/menu";
+import { erpPreviewEnabled, useErpPreview } from "@/hooks/useErpPreview";
 import { PickupEnquiry } from "@/components/PickupEnquiry";
 import { useShop } from "@/components/ShopProvider";
 import { defaultProducts, type Product } from "@/lib/catalog";
@@ -69,14 +70,14 @@ function Details({product, live, onClose}: {product: Product; live: boolean; onC
           {live && firstPrice.current !== product.price && <p>The price changed while you were looking. The latest price is shown.</p>}
         </div>
         {typeof product.blurb === "string" && <p>{product.blurb}</p>}
-        <PickupEnquiry name={product.name} available={availability === "in-stock" || availability === "low-stock"}
-          soldOut={availability === "sold-out"} />
+        {live && <PickupEnquiry name={product.name} available={availability === "in-stock" || availability === "low-stock"}
+          soldOut={availability === "sold-out"} />}
       </div>
     </div>
   </dialog>;
 }
 
-export default function ProductUniverse() {
+export default function ProductUniverse({reviewBuild = false}: {reviewBuild?: boolean}) {
   const {phone} = useShop();
   const source = useCatalogCollection<Product>("products", defaultProducts);
   const {items, live, state} = useErpPreview(source.items, source.live, source.state);
@@ -84,8 +85,14 @@ export default function ProductUniverse() {
   const [query, setQuery] = useState("");
   const [sort, setSort] = useState("featured");
   const [selection, setSelection] = useState("");
-  const products = useMemo(() => items.filter(p => p && p.active !== false &&
-    typeof p.name === "string" && p.name.trim() && Number.isFinite(p.price) && p.price >= 0), [items]);
+  // A Vercel review build may have no shop credentials. Never replace a published
+  // menu (including an empty menu) or display an illustration in an ERP session.
+  const [confirmed, setConfirmed] = useState(false);
+  useEffect(() => { if (live) setConfirmed(true); }, [live]);
+  const gallery = reviewBuild && !menuOrigin && !erpPreviewEnabled && !live && !confirmed && items.length === 0;
+  const catalogue = gallery ? defaultProducts : items;
+  const products = useMemo(() => catalogue.filter(p => p && p.active !== false &&
+    typeof p.name === "string" && p.name.trim() && Number.isFinite(p.price) && p.price >= 0), [catalogue]);
   const categories = useMemo(() => ["", ...new Set(products.map(category))], [products]);
   const selected = products.find(p => p.id === selection);
   useEffect(() => {
@@ -122,6 +129,7 @@ export default function ProductUniverse() {
         </select>
       </div>
     </div>
+    {gallery && <p className="treat-review" role="status">Photo preview · Prices and availability are hidden until the shop menu connects.</p>}
     <div role="group" aria-label="Product categories" className="treat-tabs">
       {categories.map(c => <button key={c} type="button" aria-pressed={filter === c} onClick={() => setFilter(c)}>{c || "All treats"}</button>)}
     </div>
@@ -134,7 +142,7 @@ export default function ProductUniverse() {
           <small>{category(p)}</small>
           <strong>{p.name}</strong>
           <span className="treat-price">{live ? "Rs. "+money.format(p.price) : "Price on enquiry"}</span>
-          <span className="treat-status" data-stock={live ? p.availability : undefined}>{stock(live ? p.availability : undefined)}</span>
+          {!gallery && <span className="treat-status" data-stock={live ? p.availability : undefined}>{stock(live ? p.availability : undefined)}</span>}
         </span>
         <span className="treat-more" aria-hidden="true">↗</span>
       </button>)}

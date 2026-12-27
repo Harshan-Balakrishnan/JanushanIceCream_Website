@@ -33,7 +33,7 @@ const fixture=createServer((req,res)=>{
 });
 await new Promise((resolve,reject)=>fixture.once('error',reject).listen(8790,'127.0.0.1',resolve));
 const next=spawn(process.execPath,['node_modules/next/dist/bin/next','dev','--hostname','127.0.0.1','--port','3000'],{
- env:{...process.env,NEXT_PUBLIC_JIC_LOCAL_MENU:'true',NEXT_TELEMETRY_DISABLED:'1'},stdio:'inherit'});
+ env:{...process.env,VERCEL_ENV:'preview',NEXT_PUBLIC_JIC_LOCAL_MENU:'true',NEXT_TELEMETRY_DISABLED:'1'},stdio:'inherit'});
 const cd=spawn('chromedriver',['--port=9515'],{stdio:'inherit'});
 let sid;
 async function command(path,data,method=data?'POST':'GET'){
@@ -88,6 +88,7 @@ try{
  await until('!document.querySelector(".treat") && document.body.innerText.includes("temporarily unavailable")');
  version=3;await run('window.dispatchEvent(new Event("online"))');
  await until('document.body.innerText.includes("No treats published")');
+ assert.ok(await run('return !document.querySelector(".treat-review, .treat")'));
  console.log('Passed menu navigation, 4 viewport sizes, multilingual search, sorting, filters, missing photo, price/stock update, unavailability and empty menu');
 }finally{
  if(sid)await command('/session/'+sid,null,'DELETE').catch(()=>{});

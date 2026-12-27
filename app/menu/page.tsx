@@ -20,6 +20,6 @@ export default function MenuPage() {
       <Link href="/#discover">Plan a pickup <span aria-hidden="true">↗</span></Link>
     </nav>
     <FestivalExperience />
-    <ProductUniverse />
+    <ProductUniverse reviewBuild={process.env.VERCEL_ENV === "preview"} />
   </main></ShopProvider>;
 }
