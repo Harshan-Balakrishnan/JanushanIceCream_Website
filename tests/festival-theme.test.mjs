@@ -1,3 +1,6 @@
+import { readFileSync } from "node:fs";
+import { renderHarshPaper } from "../lib/harsh.ts";
+import { FESTIVAL_THEMES } from "../lib/festival-theme.ts";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { activeFestival, validateFestivalSettings } from "../lib/festival-theme.ts";
@@ -46,4 +49,21 @@ test("owner-selected dates apply to the expanded occasion list", () => {
   for (const festivalTheme of ["independence", "ramadan", "eid", "valentine"]) {
     assert.equal(activeFestival({...schedule,festivalTheme}, Date.parse("2027-01-14T00:00:00Z")),festivalTheme);
   }
+});
+
+test("each new artwork is bundled and white details inside a dark edge survive", () => {
+  const themes = Object.keys(FESTIVAL_THEMES).filter(key => key !== "christmas");
+  assert.equal(themes.length,9);
+  for (const key of themes) {
+    const png = readFileSync("public/brand/harsh/"+key+".png");
+    assert.equal(png.toString("hex",0,8),"89504e470d0a1a0a");
+    assert.equal(png.readUInt32BE(16),1254);
+    assert.equal(png.readUInt32BE(20),1254);
+  }
+  const rgba = new Uint8ClampedArray(5*5*4).fill(255);
+  for (const i of [6,7,8,11,13,16,17,18]) rgba[i*4]=0;
+  renderHarshPaper(rgba,5,"deepavali");
+  assert.equal(rgba[3],0);
+  assert.equal(rgba[4*12+3],255);
+  assert.equal(rgba[4*13+3],255);
 });

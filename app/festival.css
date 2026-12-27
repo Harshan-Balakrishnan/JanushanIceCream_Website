@@ -11,3 +11,22 @@
 .festival-valentine{background:linear-gradient(115deg,#721840,#921943,#621742)}
 .festival-banner .festival-menu{display:inline-flex;justify-content:center;align-items:center;min-height:44px;color:white;text-decoration:underline;text-underline-offset:.25em}
 @media(max-width:520px){.festival-banner{gap:10px;padding:18px 10px}.festival-spark{font-size:16px}}
+
+.festival-harsh {
+  flex:0 0 auto;
+  width:clamp(96px,15vw,154px);
+  height:auto;
+  aspect-ratio:1;
+  opacity:0;
+  transition:opacity .25s;
+}
+.festival-harsh[data-ready="true"]{opacity:1;animation:harsh-lift 3.2s ease-in-out infinite}
+.festival-harsh[data-ready="false"]{display:none}
+.festival-banner div{min-width:0;overflow-wrap:anywhere}
+@keyframes harsh-lift{0%,100%{transform:translateY(2px) rotate(-1deg)}50%{transform:translateY(-4px) rotate(1deg)}}
+@media(max-width:520px){
+  .festival-banner .festival-spark-two{display:none}
+  .festival-banner .festival-eyebrow{font-size:10px;letter-spacing:.08em}
+  .festival-banner .festival-menu{font-size:14px}
+}
+@media(prefers-reduced-motion:reduce){.festival-harsh[data-ready="true"]{transition:none;animation:none}}

@@ -692,7 +692,7 @@ export default function AdminDashboard() {
     }
     if (tab === "locations" && ((editing.phone && !shopPhone(editing.phone)) ||
         (editing.whatsapp && !shopPhone(editing.whatsapp)))) {
-      setStatus("Use a Sri Lankan phone number. Leave WhatsApp blank to hide enquiries.");
+      setStatus("Use a Sri Lankan phone number. Use 0776015041 for product messages. A blank number hides product drafts.");
       return;
     }
     if (tab === "store") {
@@ -1412,7 +1412,7 @@ export default function AdminDashboard() {
               {tab === "store" && (
                 <div className="festival-admin-preview" aria-live="polite">
                   <strong>Festival preview · website only</strong>
-                  {festivalTheme(editing.festivalTheme) ? <FestivalBanner theme={festivalTheme(editing.festivalTheme)!} /> : <p>Choose a festival design to preview its greeting.</p>}
+                  {festivalTheme(editing.festivalTheme) ? <FestivalBanner theme={festivalTheme(editing.festivalTheme)!} /> : <p>Choose an occasion to preview Harsh and the seasonal colours.</p>}
                   <small>The theme starts 7 days before the festival date. Dates use Sri Lanka time. A scheduled festival takes priority over recurring themes. Saving affects this website only; it does not change the app or ERP.</small>
                 </div>
               )}
