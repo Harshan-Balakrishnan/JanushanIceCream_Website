@@ -9,7 +9,7 @@ export default function FestivalBanner({ theme, showMenu = false }: { theme: Fes
     <section className={`festival-banner festival-${theme}`} style={{ "--festival-accent": festival.accent } as CSSProperties} aria-label={`${festival.label} greeting`}>
       <HarshOccasion key={theme} theme={theme} />
       <div><span className="festival-eyebrow">JIC · A SCOOP OF HAPPINESS</span><p>{festival.greeting}</p>
-        {showMenu && <a className="festival-menu" href="#menu">Explore the menu →</a>}
+        {showMenu && <a className="festival-menu" href="/menu">Explore the menu →</a>}
       </div>
       <span className="festival-spark festival-spark-two" aria-hidden="true">✧</span>
     </section>

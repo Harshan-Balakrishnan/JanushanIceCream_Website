@@ -1,3 +1,4 @@
+import "./occasions.css";
 import type { Metadata, Viewport } from "next";
 import OptionalAnalytics from "@/components/OptionalAnalytics";
 import { SITE_DESCRIPTION, SITE_NAME, SITE_URL } from "@/lib/site";

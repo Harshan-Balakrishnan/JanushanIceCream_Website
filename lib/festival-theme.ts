@@ -58,6 +58,8 @@ export function activeFestival(settings: FestivalSettings, now: number): Festiva
   if (settings.festivalAutoFixed === "on") {
     const local = new Date(now + 330 * 60000);
     const month = local.getUTCMonth() + 1, day = local.getUTCDate();
+    if (month === 2 && day <= 4) return "independence";
+    if (month === 2 && day >= 8 && day <= 14) return "valentine";
     if (month === 10 && day >= 24 && day <= 31) return "halloween";
     if (month === 12 && day >= 18 && day <= 25) return "christmas";
   }

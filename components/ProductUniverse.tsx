@@ -7,7 +7,6 @@ import { useCatalogCollection } from "@/hooks/useCatalogCollection";
 import { useErpPreview, erpPreviewEnabled } from "@/hooks/useErpPreview";
 import { PickupEnquiry } from "@/components/PickupEnquiry";
 import { useShop } from "@/components/ShopProvider";
-import ScoopFinder from "@/components/ScoopFinder";
 import { defaultProducts, type Product } from "@/lib/catalog";
 
 type MenuCategory = "All" | "Cups" | "Cones" | "Specials" | "Ice Pops & Chock" | "Other";
@@ -213,18 +212,18 @@ export default function ProductUniverse() {
   const selectedSoldOut = selectedAvailability === "sold-out";
 
   return (
-    <section className="product-universe section" id="menu" aria-labelledby="craving-title">
+    <section className="product-universe section" id="menu" aria-labelledby="menu-title">
       <div className="product-orbit-glow" aria-hidden="true" />
       <div className="product-section-head">
         <div>
-          <p className="section-kicker">CHOOSE YOUR CRAVING</p>
-          <h2 id="craving-title">Choose your <em>favourite.</em></h2>
+          <p className="section-kicker">NELUKKULAM · VAVUNIYA</p>
+          <h2 id="menu-title">The JIC <em>menu.</em></h2>
         </div>
         <p className="product-section-copy">Tap a treat to check its price and ask about pickup in Nelukkulam.</p>
       </div>
 
       {erpPreviewEnabled && <p className="product-source-note" role="status">ERP catalogue preview · Confirm stock and order acceptance with Janushan. No stock is reserved from this preview.</p>}
-      <ScoopFinder products={products} live={live} onChoose={(product) => setSelectedId(product.id)} />
+
 
       <div className="product-menu-tools" role="group" aria-label="Product menu controls">
         <div className="product-category-list" role="group" aria-label="Filter products by category">

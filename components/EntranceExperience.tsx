@@ -1,5 +1,6 @@
 "use client";
 
+import { useRef } from "react";
 import Image from "next/image";
 import { motion, useReducedMotion } from "framer-motion";
 import MascotPeek from "@/components/MascotPeek";
@@ -15,9 +16,23 @@ const droplets = [
 
 export default function EntranceExperience() {
   const reduceMotion = useReducedMotion();
+  const stage = useRef<HTMLDivElement>(null);
+  function turn(x = 0, y = 0) {
+    const node = stage.current;
+    if (!node || reduceMotion) return;
+    node.style.setProperty("--turn", (x * 13).toFixed(2) + "deg");
+    node.style.setProperty("--lift", (-y * 9).toFixed(2) + "deg");
+    node.style.setProperty("--highlight", (31 + x * 18).toFixed(2) + "%");
+  }
 
   return (
-    <section className="hero cinematic-hero" id="home" aria-label="Janushan Ice Cream introduction">
+    <section className="hero cinematic-hero" id="home"
+      onPointerMove={event => {
+        if (reduceMotion || event.pointerType === "touch") return;
+        const bounds = event.currentTarget.getBoundingClientRect();
+        turn(2 * (event.clientX - bounds.left) / bounds.width - 1, 2 * (event.clientY - bounds.top) / bounds.height - 1);
+      }}
+      onPointerLeave={() => turn()} aria-label="Janushan Ice Cream introduction">
       <div className="ambient ambient-one" />
       <div className="ambient ambient-two" />
       <div className="cinema-vignette" aria-hidden="true" />
@@ -31,7 +46,10 @@ export default function EntranceExperience() {
         transition={{ duration: 2.4, delay: 0.35, ease: "easeOut" }}
       />
 
-      <div className="scoop-stage" aria-hidden="true">
+      <div ref={stage} className="scoop-stage" aria-hidden="true">
+        <div className="sugar-orbit">{Array.from({length: 14}, (_, i) =>
+          <i key={i} style={{ transform: "rotateY(" + (i * 360 / 14) + "deg) translateZ(var(--radius)) rotateZ(" + (i * 67) + "deg)" }} />
+        )}</div>
         <motion.div
           className="scoop-shadow"
           initial={reduceMotion ? false : { opacity: 0.05, scaleX: 0.45 }}
@@ -134,7 +152,7 @@ export default function EntranceExperience() {
     <span className="scoop-ridge ridge-a" />
     <span className="scoop-ridge ridge-b" />
     <span className="scoop-ridge ridge-c" />
-    <span className="scoop-gloss" />
+    <span className="scoop-gloss" /><span className="cream-light" />
     <span className="scoop-rim rim-a" />
     <span className="scoop-rim rim-b" />
     <span className="scoop-rim rim-c" />
@@ -266,7 +284,7 @@ export default function EntranceExperience() {
           <span><b>5 signature flavours</b><small>Pick your favourite</small></span>
         </div>
         <div className="hero-actions">
-          <a className="button button-primary" href="#menu">Explore the menu</a>
+          <a className="button button-primary" href="/menu">Explore the menu</a>
           <a className="button button-ghost" href="#discover">Plan a pickup</a>
         </div>
         <div className="home-social-links" aria-label="Janushan Ice Cream social links">

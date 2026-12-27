@@ -5,7 +5,7 @@ import { useEffect, useRef, useState } from "react";
 
 const links = [
   ["Pickup", "#discover"],
-  ["Menu", "#menu"],
+  ["Menu", "/menu"],
   ["Flavours", "#flavours"],
   ["Our Story", "#story"],
   ["Gallery", "#gallery"],
@@ -38,7 +38,7 @@ export default function NavBar() {
         <div className="nav-links">
           {links.map(([label, href]) => <a key={href} href={href}>{label}</a>)}
         </div>
-        <a className="nav-cta" href="#menu">Explore Menu</a>
+        <a className="nav-cta" href="/menu">Explore Menu</a>
         <button
           ref={menuButtonRef}
           className="nav-menu-button"

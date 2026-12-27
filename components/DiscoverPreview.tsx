@@ -1,5 +1,4 @@
 import StoreStatusBar from "@/components/StoreStatusBar";
-import ProductUniverse from "@/components/ProductUniverse";
 import FlavourUniverse from "@/components/FlavourUniverse";
 import StoryTimeline from "@/components/StoryTimeline";
 import ScoopWall from "@/components/ScoopWall";
@@ -13,7 +12,7 @@ export default function DiscoverPreview() {
     <>
       <StoreStatusBar />
 
-      <ProductUniverse />
+
 
       <FlavourUniverse />
 

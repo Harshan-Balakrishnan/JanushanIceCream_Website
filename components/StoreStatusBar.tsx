@@ -23,7 +23,7 @@ export default function StoreStatusBar() {
         {!paused && typeof settings?.hours === "string" && settings.hours.trim() && <p>{settings.hours}</p>}
       </div>
       <div className="pickup-links">
-        <a href="#menu">Browse menu <span aria-hidden="true">↓</span></a>
+        <a href="/menu">Browse menu <span aria-hidden="true">→</span></a>
         <a href={`tel:${phone}`}>Call {displayPhone(phone)}</a>
         <a href="#locations">Directions</a>
       </div>

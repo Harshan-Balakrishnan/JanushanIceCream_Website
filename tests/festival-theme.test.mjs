@@ -1,3 +1,4 @@
+import { readMenu } from "../lib/menu.ts";
 import { readFileSync } from "node:fs";
 import { renderHarshPaper } from "../lib/harsh.ts";
 import { FESTIVAL_THEMES } from "../lib/festival-theme.ts";
@@ -66,4 +67,20 @@ test("each new artwork is bundled and white details inside a dark edge survive",
   assert.equal(rgba[3],0);
   assert.equal(rgba[4*12+3],255);
   assert.equal(rgba[4*13+3],255);
+});
+
+test("ERP website channel accepts new products and pins their photos to ERP", () => {
+  const item = {id:7, name:"Mango", category:"Cup", priceMinor:12550, available:true, photo:"a".repeat(64)};
+  const feed = {schema:2,channel:"website",items:[item]};
+  const parse = data => readMenu(data, "http://127.0.0.1:8790");
+  assert.equal(parse(feed)[0].price,125.5);
+  assert.equal(parse(feed)[0].image,"http://127.0.0.1:8790/api/public/menu.php?channel=website&photo=7&v="+item.photo);
+  assert.throws(()=>parse({...feed,channel:"android"}));
+  assert.throws(()=>parse({...feed,items:[{...item,photo:"https://other.invalid"}]}));
+  assert.throws(()=>parse({...feed,items:[item,item]}));
+});
+test("annual designs switch at Sri Lanka midnight",()=>{
+  const config={festivalAutoFixed:"on"};
+  assert.equal(activeFestival(config,Date.parse("2027-01-31T18:30:00Z")),"independence");
+  assert.equal(activeFestival(config,Date.parse("2027-02-07T18:30:00Z")),"valentine");
 });

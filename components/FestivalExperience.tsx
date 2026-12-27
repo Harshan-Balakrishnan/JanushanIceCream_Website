@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { menuOrigin } from "@/lib/menu";
 import { useShop } from "@/components/ShopProvider";
 import { activeFestival, festivalTheme } from "@/lib/festival-theme";
 import { parseFestivalSnapshot, previewFestivalUrl, type PublishedFestival } from "@/lib/festival-publication";
@@ -8,8 +9,8 @@ import { readBoundedJson } from "@/lib/bounded-json.mjs";
 import FestivalBanner from "@/components/FestivalBanner";
 
 const preview = process.env.NODE_ENV === "development" || process.env.NEXT_PUBLIC_VERCEL_ENV === "preview";
-const configured = preview && Boolean(process.env.NEXT_PUBLIC_ERP_FESTIVAL_URL);
-const endpoint = configured ? previewFestivalUrl(process.env.NEXT_PUBLIC_ERP_FESTIVAL_URL || "") : null;
+const configured = !!menuOrigin || (preview && Boolean(process.env.NEXT_PUBLIC_ERP_FESTIVAL_URL));
+const endpoint = menuOrigin ? menuOrigin + "/api/public/festival.php" : configured ? previewFestivalUrl(process.env.NEXT_PUBLIC_ERP_FESTIVAL_URL || "") : null;
 
 export default function FestivalExperience() {
   const { settings } = useShop();
@@ -45,7 +46,7 @@ export default function FestivalExperience() {
       }
     };
     void refresh();
-    const timer = window.setInterval(() => void refresh(), 60_000);
+    const timer = window.setInterval(() => void refresh(), menuOrigin ? 15_000 : 60_000);
     return () => { disposed = true; controller?.abort(); window.clearInterval(timer); };
   }, []);
   useEffect(() => {
@@ -55,7 +56,12 @@ export default function FestivalExperience() {
   }, [published]);
   const theme = configured
     ? (published && now < published.expiresAt ? festivalTheme(published.theme) : null)
-    : (settings ? activeFestival(settings, now) : null);
+    : activeFestival({ festivalAutoFixed: "on", ...settings }, now);
+  useEffect(() => {
+    if (theme) document.documentElement.dataset.occasion = theme;
+    else delete document.documentElement.dataset.occasion;
+    return () => { delete document.documentElement.dataset.occasion; };
+  }, [theme]);
   if (!theme) return null;
   return <FestivalBanner theme={theme} showMenu />;
 }

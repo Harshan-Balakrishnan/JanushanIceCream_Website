@@ -42,6 +42,7 @@ export type Promotion = {
   description: string;
   cta: string;
   promoCode?: string;
+  codeDisplay?: string;
   ctaUrl?: string;
   badge?: string;
   offerText?: string;

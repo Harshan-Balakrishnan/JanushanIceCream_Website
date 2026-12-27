@@ -4,6 +4,7 @@ import { doc, onSnapshot } from "firebase/firestore";
 import { db, firebaseConfigured } from "@/lib/firebase";
 import { projectWebsiteProducts } from "../contracts/publication-v1.cjs";
 import { defaultProducts, type Product } from "@/lib/catalog";
+import { menuOrigin, readMenu } from "@/lib/menu";
 import { readBoundedJson } from "@/lib/bounded-json.mjs";
 
 type State = "loading" | "live" | "unavailable" | "unconfigured";
@@ -41,8 +42,8 @@ export function useErpPreview(editorial: Product[], editorialLive: boolean, edit
       setState("unconfigured");
       return;
     }
-    if (apiPreviewEnabled) {
-      const endpoint = catalogueEndpoint();
+    if (apiPreviewEnabled || menuOrigin) {
+      const endpoint = menuOrigin ? menuOrigin + "/api/public/menu.php?channel=website" : catalogueEndpoint();
       if (!endpoint) {
         setPublication(null);
         setState("unconfigured");
@@ -63,6 +64,7 @@ export function useErpPreview(editorial: Product[], editorialLive: boolean, edit
           const response = await fetch(endpoint, {
             method: "GET",
             headers: { Accept: "application/json" },
+            credentials: "omit",
             cache: "no-store",
             redirect: "error",
             signal: controller.signal,
@@ -89,7 +91,7 @@ export function useErpPreview(editorial: Product[], editorialLive: boolean, edit
       };
 
       void refresh();
-      const poll = window.setInterval(() => { void refresh(); }, 60_000);
+      const poll = window.setInterval(() => { void refresh(); }, menuOrigin ? 15_000 : 60_000);
       const freshness = window.setInterval(() => setNow(Date.now()), 15_000);
       return () => {
         disposed = true;
@@ -115,6 +117,11 @@ export function useErpPreview(editorial: Product[], editorialLive: boolean, edit
   return useMemo(() => {
     if (previewConfigConflict) {
       return {items:[] as Product[],live:false,state:"unconfigured" as const};
+    }
+    if (menuOrigin) {
+      if (state !== "live") return {items: [] as Product[],live:false,state};
+      try { return {items:readMenu(publication,menuOrigin),live:true,state:"live" as const}; }
+      catch { return {items:[] as Product[],live:false,state:"unavailable" as const}; }
     }
     if (apiPreviewEnabled) {
       if (state !== "live") {

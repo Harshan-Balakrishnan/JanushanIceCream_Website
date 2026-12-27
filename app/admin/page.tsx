@@ -17,5 +17,15 @@ export default function AdminPage() {
       </main>
     );
   }
+  if (process.env.NODE_ENV === "development" && process.env.NEXT_PUBLIC_JIC_LOCAL_MENU === "true") {
+    return <main className="local-admin">
+      <p>JANUSHAN ICE CREAM · LOCAL</p><h1>Shop controls</h1>
+      <p>Sign in on this PC to manage the shop. Website and Android publishing are set on each product.</p>
+      <a href="http://127.0.0.1:8787/admin">Open ERP</a>
+      <a href="http://127.0.0.1:8787/public/products.php">Products &amp; photos</a>
+      <a href="http://127.0.0.1:8787/public/pos.php">Open till</a>
+      <a href="/menu">Check the website menu</a>
+    </main>;
+  }
   return <AdminDashboard />;
 }

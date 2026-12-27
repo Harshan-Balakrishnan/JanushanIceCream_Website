@@ -242,6 +242,14 @@ const schemas: Record<Tab, TabSchema> = {
         label: "Promo code (optional)",
       },
       {
+        key: "codeDisplay",
+        label: "How to reveal the code (public game only)",
+        options: [
+          { value: "", label: "Show in banner" },
+          { value: "hunt", label: "Find Harsh’s three golden stars" }
+        ],
+      },
+      {
         key: "ctaUrl",
         label: "Button link (optional)",
       },
@@ -342,10 +350,10 @@ const schemas: Record<Tab, TabSchema> = {
       },
       {
         key: "festivalAutoFixed",
-        label: "Recurring Halloween and Christmas themes",
+        label: "Automatic annual designs",
         options: [
           { value: "", label: "Off" },
-          { value: "on", label: "Automatically on 31 October and 25 December" },
+          { value: "on", label: "Independence Day, Valentine’s Day, Halloween and Christmas" },
         ],
       },
       {
@@ -1166,6 +1174,7 @@ export default function AdminDashboard() {
           <p>{cataloguePreview ? "ERP preview supplies menu prices and availability. Edit photos and descriptions here." :
             "Manage website content here. Check recorded sales, stock and pickup queues in the ERP."}</p>
         </div>
+        {!ownerBase && <a href="http://127.0.0.1:8787/admin" target="_blank" rel="noreferrer noopener">Open local ERP · shop PC only ↗</a>}
         {ownerBase && <a href={ownerBase + "/public/owner_dashboard.php"} target="_blank" rel="noreferrer noopener">
           Owner dashboard · separate sign-in ↗
         </a>}
