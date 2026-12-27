@@ -3,7 +3,7 @@
 import Image from "next/image";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useCatalogCollection } from "@/hooks/useCatalogCollection";
-import { menuOrigin } from "@/lib/menu";
+import { menuOrigin, hostedStagingMenu } from "@/lib/menu";
 import { erpPreviewEnabled, useErpPreview } from "@/hooks/useErpPreview";
 import { PickupEnquiry } from "@/components/PickupEnquiry";
 import { useShop } from "@/components/ShopProvider";
@@ -36,7 +36,7 @@ function ProductPhoto({ product, large = false }: { product: Product; large?: bo
   return <span className="treat-photo" data-fallback={fallback}>
     <Image src={fallback ? "/brand/janushan-logo.png" : src} alt="" fill
       sizes={large ? "(max-width: 660px) 90vw, 440px" : "(max-width: 700px) 45vw, (max-width: 1200px) 32vw, 310px"}
-      unoptimized={!fallback && /^https?:/i.test(src)}
+      unoptimized={!fallback && (/^https?:/i.test(src) || src.startsWith("/api/jic-staging/"))}
       onError={() => { if (!fallback) setFailed(src); }} />
   </span>;
 }
@@ -70,7 +70,7 @@ function Details({product, live, onClose}: {product: Product; live: boolean; onC
           {live && firstPrice.current !== product.price && <p>The price changed while you were looking. The latest price is shown.</p>}
         </div>
         {typeof product.blurb === "string" && <p>{product.blurb}</p>}
-        {live && <PickupEnquiry name={product.name} available={availability === "in-stock" || availability === "low-stock"}
+        {live && !hostedStagingMenu && <PickupEnquiry name={product.name} available={availability === "in-stock" || availability === "low-stock"}
           soldOut={availability === "sold-out"} />}
       </div>
     </div>
@@ -154,6 +154,7 @@ export default function ProductUniverse({reviewBuild = false}: {reviewBuild?: bo
         </select>
       </div>
     </div>
+    {hostedStagingMenu && <p className="treat-review" role="status">PRIVATE STAGING · Synthetic ERP menu, no real orders or travel.</p>}
     {gallery && <p className="treat-review" role="status">Photo preview · Prices and availability are hidden until the shop menu connects.</p>}
     <div role="group" aria-label="Product categories" className="treat-tabs">
       {categories.map(c => <button key={c} type="button" aria-pressed={filter === c} onClick={() => setFilter(c)}>{c || "All treats"}</button>)}
@@ -183,9 +184,9 @@ export default function ProductUniverse({reviewBuild = false}: {reviewBuild?: bo
       </> : <>
         <p>{live ? "Call the shop to ask what’s available today." : "We couldn’t confirm the latest menu. Please try again or call the shop."}</p>
         {!live && <button type="button" onClick={()=>window.location.reload()}>Try again</button>}
-        <a href={"tel:"+phone}>Call the shop</a>
+        {!hostedStagingMenu && <a href={"tel:"+phone}>Call the shop</a>}
       </>}</div>}
-    {visible.length>0 && <p className="treat-foot">Collect at Nelukkulam. Please confirm your order with the shop before you travel.</p>}
+    {visible.length>0 && !hostedStagingMenu && <p className="treat-foot">Collect at Nelukkulam. Please confirm your order with the shop before you travel.</p>}
     {selected && <Details key={selected.id} product={selected} live={live} onClose={()=>setSelection("")} />}
   </section>;
 }

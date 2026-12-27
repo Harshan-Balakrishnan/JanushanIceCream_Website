@@ -2,6 +2,7 @@ import Link from "next/link";
 import Image from "next/image";
 import { ShopProvider } from "@/components/ShopProvider";
 import ProductUniverse from "@/components/ProductUniverse";
+import { hostedStagingMenu } from "@/lib/menu";
 import FestivalExperience from "@/components/FestivalExperience";
 
 export const metadata = {
@@ -17,7 +18,7 @@ export default function MenuPage() {
         <Image src="/brand/janushan-logo.png" width={56} height={56} alt="" priority />
         <span>Janushan<br/>Ice Cream</span>
       </Link>
-      <Link href="/#discover">Plan a pickup <span aria-hidden="true">↗</span></Link>
+      {!hostedStagingMenu && <Link href="/#discover">Plan a pickup <span aria-hidden="true">↗</span></Link>}
     </nav>
     <FestivalExperience />
     <ProductUniverse reviewBuild={process.env.VERCEL_ENV === "preview"} />

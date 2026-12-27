@@ -4,7 +4,7 @@ import { doc, onSnapshot } from "firebase/firestore";
 import { db, firebaseConfigured } from "@/lib/firebase";
 import { projectWebsiteProducts } from "../contracts/publication-v1.cjs";
 import { defaultProducts, type Product } from "@/lib/catalog";
-import { menuOrigin, readMenu } from "@/lib/menu";
+import { menuOrigin, readMenu, hostedStagingMenu } from "@/lib/menu";
 import { readBoundedJson } from "@/lib/bounded-json.mjs";
 
 type State = "loading" | "live" | "unavailable" | "unconfigured";
@@ -64,7 +64,7 @@ export function useErpPreview(editorial: Product[], editorialLive: boolean, edit
           const response = await fetch(endpoint, {
             method: "GET",
             headers: { Accept: "application/json" },
-            credentials: "omit",
+            credentials: hostedStagingMenu ? "same-origin" : "omit",
             cache: "no-store",
             redirect: "error",
             signal: controller.signal,

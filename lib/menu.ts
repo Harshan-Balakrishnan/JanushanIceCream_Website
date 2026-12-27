@@ -2,7 +2,11 @@ import type { Product } from "./catalog";
 
 export const localCounter = process.env.NODE_ENV === "development" &&
   process.env.NEXT_PUBLIC_JIC_LOCAL_MENU === "true";
-export const menuOrigin = localCounter ? "http://127.0.0.1:8790" : null;
+// Only the designated Vercel review branch may show synthetic catalogue data.
+export const hostedStagingMenu = process.env.NEXT_PUBLIC_VERCEL_ENV === "preview" &&
+  process.env.NEXT_PUBLIC_VERCEL_GIT_COMMIT_REF === "codex/pickup-and-control-room";
+export const menuOrigin = localCounter ? "http://127.0.0.1:8790" :
+  hostedStagingMenu ? "/api/jic-staging" : null;
 
 export function readMenu(value: unknown, origin: string): Product[] {
   const doc = value as Record<string, unknown>;
