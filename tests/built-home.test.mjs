@@ -10,5 +10,7 @@ test("the pre-rendered homepage offers a safe collection fallback", () => {
   }
   assert.match(html, /Check before you visit/);
   assert.match(html, /href="tel:\+94776015041"/);
-  assert.doesNotMatch(html, /href="https:\/\/wa\.me\/|owner_dashboard\.php|Open and serving/);
+  assert.match(html, /href="https:\/\/wa\.me\/94776015041"/);
+  // Generic chat is available offline. Product-specific drafts require a verified live product.
+  assert.doesNotMatch(html, /href="https:\/\/wa\.me\/[^"]*\?text=|owner_dashboard\.php|Open and serving/);
 });

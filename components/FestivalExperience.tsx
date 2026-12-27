@@ -57,5 +57,5 @@ export default function FestivalExperience() {
     ? (published && now < published.expiresAt ? festivalTheme(published.theme) : null)
     : (settings ? activeFestival(settings, now) : null);
   if (!theme) return null;
-  return <FestivalBanner theme={theme} />;
+  return <FestivalBanner theme={theme} showMenu />;
 }

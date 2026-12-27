@@ -1,7 +1,7 @@
 "use client";
 
 import { useShop } from "@/components/ShopProvider";
-import { displayPhone } from "@/lib/pickup";
+import { displayPhone, jicChatUrl, jicWhatsApp } from "@/lib/pickup";
 
 export default function ContactExperience() {
   const { phone } = useShop();
@@ -25,12 +25,12 @@ export default function ContactExperience() {
 
       <div className="contact-cards">
         <a
-          href="tel:+94242226041"
+          href={jicChatUrl} target="_blank" rel="noopener noreferrer"
           className="contact-card"
         >
           <span>01</span>
-          <small>CALL</small>
-          <strong>024 222 6041</strong>
+          <small>WHATSAPP</small>
+          <strong>{displayPhone(jicWhatsApp)}</strong>
           <i>↗</i>
         </a>
 

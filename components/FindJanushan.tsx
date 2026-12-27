@@ -1,7 +1,7 @@
 "use client";
 
 import { useShop } from "@/components/ShopProvider";
-import { displayPhone, shopPhone } from "@/lib/pickup";
+import { displayPhone, shopPhone, jicChatUrl, jicWhatsApp } from "@/lib/pickup";
 import type { LocationItem } from "@/lib/catalog";
 
 const JANUSHAN_MAP_URL =
@@ -77,9 +77,9 @@ export default function FindJanushan() {
               <small>PHONE</small>
               <strong>{displayPhone(tel)}</strong>
             </a>
-            <a href={`tel:${phone}`}>
-              <small>PICKUP ENQUIRIES</small>
-              <strong>{displayPhone(phone)}</strong>
+            <a href={jicChatUrl} target="_blank" rel="noopener noreferrer">
+              <small>WHATSAPP</small>
+              <strong>{displayPhone(jicWhatsApp)}</strong>
             </a>
           </div>
         </article>
@@ -89,7 +89,7 @@ export default function FindJanushan() {
             title="Janushan Ice Cream Company location in Vavuniya"
             src={embed}
             loading="lazy"
-            referrerPolicy="no-referrer-when-downgrade"
+            referrerPolicy="no-referrer"
             allowFullScreen
           />
           <div className="map-badge">

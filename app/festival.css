@@ -4,3 +4,10 @@
 @keyframes festival-glow{from{opacity:.55;transform:scale(.94)}to{opacity:1;transform:scale(1.08)}}
 @media(prefers-reduced-motion:reduce){.festival-spark{animation:none}}
 .festival-admin-preview{padding:16px;border:1px solid #496691;border-radius:14px;background:#102b62;color:#fff}.festival-admin-preview p{margin:8px 0;color:#f4c96b;font-family:Georgia,serif;font-size:20px}.festival-admin-preview small{color:#d6e3f8;line-height:1.5}
+
+.festival-independence{background:linear-gradient(115deg,#084f37,#76152a,#12365c)}
+.festival-ramadan{background:linear-gradient(115deg,#163a62,#34215b,#163a62)}
+.festival-eid{background:linear-gradient(115deg,#103f44,#065747,#103f44)}
+.festival-valentine{background:linear-gradient(115deg,#721840,#921943,#621742)}
+.festival-banner .festival-menu{display:inline-flex;justify-content:center;align-items:center;min-height:44px;color:white;text-decoration:underline;text-underline-offset:.25em}
+@media(max-width:520px){.festival-banner{gap:10px;padding:18px 10px}.festival-spark{font-size:16px}}

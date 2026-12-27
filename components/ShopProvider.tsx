@@ -3,7 +3,7 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
 import { useCatalogCollection } from "@/hooks/useCatalogCollection";
 import { defaultStoreSettings, type LocationItem, type StoreSettings } from "@/lib/catalog";
-import { erpOrigin, parsePickup, shopPhone, displayPhone, type PickupNotice } from "@/lib/pickup";
+import { jicWhatsApp, erpOrigin, parsePickup, shopPhone, displayPhone, type PickupNotice } from "@/lib/pickup";
 import { readBoundedJson } from "@/lib/bounded-json.mjs";
 
 const defaultPhone = defaultStoreSettings[0].orderPhone;
@@ -29,7 +29,7 @@ export function ShopProvider({ children }: { children: ReactNode }) {
   const location = locations.live ? locations.items.find(item => item.id === "vavuniya") ??
     (locations.items.length === 1 ? locations.items[0] : undefined) : undefined;
   const phone = shopPhone(settings?.orderPhone) ?? defaultPhone;
-  const whatsapp = locations.items.length === 1 ? shopPhone(location?.whatsapp) : null;
+  const whatsapp = locations.items.length === 1 && shopPhone(location?.whatsapp) === jicWhatsApp ? jicWhatsApp : null;
   const [notice, setNotice] = useState<PickupNotice | null>(null);
 
   useEffect(() => {

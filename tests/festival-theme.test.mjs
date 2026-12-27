@@ -41,3 +41,9 @@ test("fixed-date themes repeat only when enabled, and custom schedules take prio
   assert.equal(activeFestival(custom, Date.parse("2027-10-23T18:30:00Z")), "deepavali");
   assert.equal(activeFestival(custom, halloween), "deepavali");
 });
+
+test("owner-selected dates apply to the expanded occasion list", () => {
+  for (const festivalTheme of ["independence", "ramadan", "eid", "valentine"]) {
+    assert.equal(activeFestival({...schedule,festivalTheme}, Date.parse("2027-01-14T00:00:00Z")),festivalTheme);
+  }
+});

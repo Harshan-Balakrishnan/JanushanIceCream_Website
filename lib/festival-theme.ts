@@ -1,5 +1,9 @@
 /** Festival dates are approved by an administrator, not inferred from calendars. */
 export const FESTIVAL_THEMES = {
+  independence: { label: "Independence Day", greeting: "Happy Independence Day", accent: "#ffd885" },
+  ramadan: { label: "Ramadan", greeting: "Ramadan Kareem", accent: "#f8d988" },
+  eid: { label: "Eid al-Fitr", greeting: "Eid Mubarak", accent: "#fce3a1" },
+  valentine: { label: "Valentine’s Day", greeting: "Happy Valentine’s Day", accent: "#ffb6cb" },
   pongal: { label: "Pongal", greeting: "Happy Pongal", accent: "#f4b848" },
   newyear: { label: "Sinhala and Tamil New Year", greeting: "Happy Sinhala and Tamil New Year", accent: "#efaa5d" },
   deepavali: { label: "Deepavali", greeting: "Happy Deepavali", accent: "#efb955" },

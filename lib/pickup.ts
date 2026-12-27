@@ -1,3 +1,7 @@
+// Owner-approved mobile. Keep customer chat separate from the configurable shop landline.
+export const jicWhatsApp = "+94776015041";
+export const jicChatUrl = "https://wa.me/" + jicWhatsApp.slice(1);
+
 export type PickupState = "busy" | "paused" | "call_first";
 export type PickupNotice = { state: PickupState; expiresAt: number };
 
