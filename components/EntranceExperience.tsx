@@ -1,6 +1,7 @@
 "use client";
 
 import { useRef } from "react";
+import Link from "next/link";
 import Image from "next/image";
 import { motion, useReducedMotion } from "framer-motion";
 import MascotPeek from "@/components/MascotPeek";
@@ -284,7 +285,7 @@ export default function EntranceExperience() {
           <span><b>5 signature flavours</b><small>Pick your favourite</small></span>
         </div>
         <div className="hero-actions">
-          <a className="button button-primary" href="/menu">Explore the menu</a>
+          <Link className="button button-primary" href="/menu">Explore the menu</Link>
           <a className="button button-ghost" href="#discover">Plan a pickup</a>
         </div>
         <div className="home-social-links" aria-label="Janushan Ice Cream social links">

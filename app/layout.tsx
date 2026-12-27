@@ -1,4 +1,3 @@
-import "./occasions.css";
 import type { Metadata, Viewport } from "next";
 import OptionalAnalytics from "@/components/OptionalAnalytics";
 import { SITE_DESCRIPTION, SITE_NAME, SITE_URL } from "@/lib/site";
@@ -8,6 +7,8 @@ import "./final-polish.css";
 import "./scoop-finder.css";
 import "./festival.css";
 import "./pickup.css";
+import "./occasions.css";
+import "./menu.css";
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),

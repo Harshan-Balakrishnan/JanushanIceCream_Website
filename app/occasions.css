@@ -1,9 +1,7 @@
 /* Keep all touch targets in the page, and leave the brand lettering stationary. */
 .local-admin { max-width: 46rem; margin: auto; padding: 12vh 1.5rem; color: white; }
 .local-admin h1 { margin-block: 1rem; }
-.local-admin a,.menu-page nav a { display: inline-flex; align-items: center; min-height: 48px; border: 1px solid #ffffff45; padding: .6rem 1rem; border-radius: 2rem; margin: 1rem .5rem 0 0; background: #091957; color: white; }
-.menu-page nav { display: flex; justify-content: space-between; gap: 8px; padding: 1rem 5vw; flex-wrap: wrap; }
-.menu-page #menu { padding-top: clamp(2rem, 6vw, 5rem); }
+.local-admin a { display: inline-flex; align-items: center; min-height: 48px; border: 1px solid #ffffff45; padding: .6rem 1rem; border-radius: 2rem; margin: 1rem .5rem 0 0; background: #091957; color: white; }
 main #locations, main #discover { position: relative; }
 .jic-find { position: absolute; bottom: .55rem; right: 1.2rem; width: 44px; height:44px; border:0; background: transparent; color: #ffc744; text-shadow: 0 1px 4px #6e3c00; z-index: 9; font-size: 1.6rem; cursor: pointer; }
 .jic-find:hover,.jic-find:focus-visible { transform: scale(1.15); color: #ffdf67; }

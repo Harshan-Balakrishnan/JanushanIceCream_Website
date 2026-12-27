@@ -17,7 +17,9 @@ export function readMenu(value: unknown, origin: string): Product[] {
         !(item.photo === null || (typeof item.photo === "string" && /^[a-f0-9]{64}$/.test(item.photo)))) throw Error("Invalid menu item");
     seen.add(item.id);
     return {
-      id: "erp-" + item.id, name: item.name, price: item.priceMinor / 100,
+      id: "erp-" + item.id, name: item.name,
+      nameTa: typeof item.ta === "string" ? item.ta : "", nameSi: typeof item.si === "string" ? item.si : "",
+      menuCategory: item.category, price: item.priceMinor / 100,
       image: item.photo ? origin + "/api/public/menu.php?channel=website&photo=" + item.id + "&v=" + item.photo : "/brand/janushan-logo.png",
       eyebrow: item.category, blurb: "Made in Vavuniya. Ask the shop about today's flavours.",
       glow: "#80caff", active: true, featured: false, sortOrder: index,

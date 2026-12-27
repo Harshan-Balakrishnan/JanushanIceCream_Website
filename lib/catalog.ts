@@ -4,6 +4,9 @@ export type MenuBadge = "new" | "popular" | "signature";
 export type Product = {
   id: string;
   name: string;
+  nameTa?: string;
+  nameSi?: string;
+  menuCategory?: string;
   price: number;
   image: string;
   eyebrow: string;

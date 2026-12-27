@@ -1,0 +1,95 @@
+// CI only. Use an isolated local Next server and synthetic public ERP data.
+import {spawn} from 'node:child_process';
+import {createServer} from 'node:http';
+import {readFileSync} from 'node:fs';
+import assert from 'node:assert/strict';
+import {setTimeout as sleep} from 'node:timers/promises';
+if(process.env.GITHUB_ACTIONS!=='true') throw Error('Run on the isolated CI runner');
+const site='http://127.0.0.1:3000';
+const driver='http://127.0.0.1:9515';
+let version=0;
+const fixture=createServer((req,res)=>{
+  const url=new URL(req.url,'http://127.0.0.1:8790');
+  res.setHeader('Access-Control-Allow-Origin',site);
+  res.setHeader('Cache-Control','no-store');
+  if(url.searchParams.has('photo')){
+    const id=Number(url.searchParams.get('photo'));
+    if(id===3){res.writeHead(404).end();return}
+    res.setHeader('Content-Type','image/webp');
+    res.end(readFileSync('public/products/'+(id===1?'waffle-cone':'ice-chock')+'.webp'));return;
+  }
+  res.setHeader('Content-Type','application/json');
+  if(url.pathname.endsWith('festival.php')){
+    const time=n=>new Date(Date.now()+n).toISOString().split('.')[0]+'Z';
+    res.end(JSON.stringify({schemaVersion:1,theme:'pongal',generatedAt:time(0),expiresAt:time(280000)}));return;
+  }
+  if(version===2){res.writeHead(503).end('{}');return}
+  const items=[
+    {id:1,name:'Waffle cone',ta:'வாப்பிள்',si:'කෝන්',category:'Cones',priceMinor:version?22500:20000,available:version===0,photo:(version?'f':'a').repeat(64)},
+    {id:2,name:'Ice Chock',category:'Bars',priceMinor:12000,available:true,photo:'b'.repeat(64)},
+    {id:3,name:'Test flavour',category:'Cups',priceMinor:14500,available:false,photo:'c'.repeat(64)}
+  ];
+  res.end(JSON.stringify({schema:2,channel:'website',items:version===3?[]:items}));
+});
+await new Promise((resolve,reject)=>fixture.once('error',reject).listen(8790,'127.0.0.1',resolve));
+const next=spawn(process.execPath,['node_modules/next/dist/bin/next','dev','--hostname','127.0.0.1','--port','3000'],{
+ env:{...process.env,NEXT_PUBLIC_JIC_LOCAL_MENU:'true',NEXT_TELEMETRY_DISABLED:'1'},stdio:'inherit'});
+const cd=spawn('chromedriver',['--port=9515'],{stdio:'inherit'});
+let sid;
+async function command(path,data,method=data?'POST':'GET'){
+ const r=await fetch(driver+path,{method,headers:{'Content-Type':'application/json'},body:data?JSON.stringify(data):undefined,signal:AbortSignal.timeout(60000)});
+ const {value}=await r.json();
+ if(!r.ok)throw Error(value.message);
+ return value;
+}
+async function waitFor(check,label,ms=25000){
+ const end=Date.now()+ms;
+ while(Date.now()<end){if(await check())return;await sleep(180)}
+ throw Error('Timed out at '+label);
+}
+const run=script=>command('/session/'+sid+'/execute/sync',{script,args:[]});
+const until=expr=>waitFor(()=>run('return Boolean('+expr+')'),expr);
+const click=selector=>run('document.querySelector('+JSON.stringify(selector)+').click()');
+const navigate=path=>command('/session/'+sid+'/url',{url:site+path});
+const search=value=>run('const input=document.querySelector(".treat-search input"); Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,"value").set.call(input,'+JSON.stringify(value)+');input.dispatchEvent(new Event("input",{bubbles:true}))');
+try{
+ await waitFor(()=>fetch(site+'/menu').then(r=>r.ok).catch(()=>false),'Next.js',70000);
+ const session=await command('/session',{capabilities:{alwaysMatch:{browserName:'chrome','goog:chromeOptions':{args:['--headless','--disable-gpu','--disable-background-networking','--no-first-run']}}}});
+ sid=session.sessionId;
+ const resize=width=>command('/session/'+sid+'/goog/cdp/execute',{cmd:'Emulation.setDeviceMetricsOverride',params:{width,height:850,deviceScaleFactor:1,mobile:width<600}});
+ await resize(375);
+ await navigate('/');
+ await until('document.querySelector(".nav-cta")?.offsetWidth > 0');
+ await click('.nav-cta');
+ await until('location.pathname==="/menu" && document.querySelectorAll(".treat").length===3');
+ await until('document.documentElement.dataset.occasion==="pongal"');
+ await until('document.querySelector(".treat img")?.naturalWidth > 0');
+ await until('document.querySelector(".treat:nth-child(3) [data-fallback=true]")');
+ for(const w of [320,375,768,1366]){
+   await resize(w);await sleep(200);
+   assert.ok(await run('return document.documentElement.scrollWidth<=innerWidth && [...document.querySelectorAll(".treat")].every(e=>e.getBoundingClientRect().right<=innerWidth)'), 'Menu overflow at '+w);
+ }
+ await search('வாப்பிள்');await until('document.querySelectorAll(".treat").length===1');
+ await search('කෝන්');await until('document.querySelectorAll(".treat").length===1');
+ await search('unlisted');await until('document.querySelector(".treat-empty button")');
+ await click('.treat-empty button');await until('document.querySelectorAll(".treat").length===3');
+ await click('.treat-tabs button:nth-child(2)');await until('document.querySelectorAll(".treat").length===1');
+ await click('.treat-tabs button');await until('document.querySelectorAll(".treat").length===3');
+ await run('const s=document.querySelector(".treat-tools select");s.value="low";s.dispatchEvent(new Event("change",{bubbles:true}))');
+ await until('document.querySelector(".treat strong")?.textContent==="Ice Chock"');
+ await resize(375);await click('.treat:nth-child(3)');
+ await until('document.querySelector("dialog[open]")?.textContent.includes("200")');
+ version=1;await run('window.dispatchEvent(new Event("online"))');
+ await until('document.querySelector("dialog[open]")?.textContent.includes("225")');
+ await until('document.querySelector("dialog[open]")?.textContent.includes("Sold out")');
+ assert.ok(await run('return document.querySelector("dialog img").src.includes("ffff")&&!document.querySelector("dialog a[href*=\'wa.me\']")'));
+ await click('.treat-close');await until('!document.querySelector("dialog")');
+ version=2;await run('window.dispatchEvent(new Event("online"))');
+ await until('!document.querySelector(".treat") && document.body.innerText.includes("temporarily unavailable")');
+ version=3;await run('window.dispatchEvent(new Event("online"))');
+ await until('document.body.innerText.includes("No treats published")');
+ console.log('Passed menu navigation, 4 viewport sizes, multilingual search, sorting, filters, missing photo, price/stock update, unavailability and empty menu');
+}finally{
+ if(sid)await command('/session/'+sid,null,'DELETE').catch(()=>{});
+ fixture.close();cd.kill();next.kill();
+}

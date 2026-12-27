@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import Image from "next/image";
 import { useEffect, useRef, useState } from "react";
 
@@ -15,6 +16,12 @@ const links = [
 
 export default function NavBar() {
   const [open, setOpen] = useState(false);
+  useEffect(() => {
+    const legacy = () => { if (window.location.hash === "#menu") window.location.replace("/menu"); };
+    legacy();
+    window.addEventListener("hashchange", legacy);
+    return () => window.removeEventListener("hashchange", legacy);
+  }, []);
   const menuButtonRef = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
@@ -36,9 +43,9 @@ export default function NavBar() {
           <span>JANUSHAN ICE CREAM</span>
         </a>
         <div className="nav-links">
-          {links.map(([label, href]) => <a key={href} href={href}>{label}</a>)}
+          {links.filter(([,href]) => href !== "/menu").map(([label, href]) => <a key={href} href={href}>{label}</a>)}
         </div>
-        <a className="nav-cta" href="/menu">Explore Menu</a>
+        <Link className="nav-cta" href="/menu" aria-label="Browse the JIC menu">Menu <span aria-hidden="true">↗</span></Link>
         <button
           ref={menuButtonRef}
           className="nav-menu-button"
