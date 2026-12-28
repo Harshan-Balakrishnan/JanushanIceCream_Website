@@ -28,7 +28,7 @@ export default function EntranceExperience() {
   }
 
   return (
-    <section className="hero cinematic-hero" id="home"
+    <section className={`hero cinematic-hero ${styles.entrance}`} id="home"
       onPointerMove={event => {
         if (reduceMotion || event.pointerType === "touch") return;
         const bounds = event.currentTarget.getBoundingClientRect();

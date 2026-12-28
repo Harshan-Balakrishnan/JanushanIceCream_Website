@@ -46,3 +46,8 @@
   .copy { padding-top:1.5rem; }
 }
 @media(prefers-reduced-motion:reduce){.peek .stage{transition:none}}
+
+/* Focusing the title may scroll the page, never the clipped hero itself. */
+@supports (overflow:clip) {
+  .entrance:global(.hero.cinematic-hero) { overflow:clip !important; }
+}
