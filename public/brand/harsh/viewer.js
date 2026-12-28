@@ -1,10 +1,13 @@
 // Shared renderer for the mascot studio and the customer storefront.
 // Harsh.glb is the original authored model; no third-party runtime or network service.
-export function mountHarsh(container,{hero=false,peek=false}={}){
+export function mountHarsh(container,{hero=false,peek=false,opening="Welcome"}={}){
 const root=hero?container:document.documentElement;
 let heroStopped=false, pending=false, replay=null, raf=0;
-let mirror=null;
+let mirror=null, requested=peek?'Wave':opening;
+const gestures=new Set(['Idle','Blink','Wave','Happy','Surprised','Jump','Point','Present','Welcome','Wink','Glance']);
 const wave=(event)=>{
+  const next=event.detail?.gesture;
+  requested=gestures.has(next)?next:(peek?'Wave':'Welcome');
   mirror=event.detail?.surface?.getContext('2d')||null;
   if(replay)replay();else pending=true;
 };
@@ -55,7 +58,7 @@ function apply({state,f}){
  expression.set(f);let world=[]
  state.forEach((j,i)=>{let m=matrix(j);world[i]=i?mul(world[parents[i]],m):m;palette.set(mul(world[i],inverse.subarray(i*16)),16*i)})
 }
-let angle=0,zoom=hero?.94:.89
+let angle=0,zoom=peek?.94:.89
 
 function setup(g){g.viewport(0,0,N,N);g.clearColor(0,0,0,0);
 const shader=(type,s)=>{let a=g.createShader(type);g.shaderSource(a,'#version 300 es\nprecision highp float;\n'+s);g.compileShader(a);if(!g.getShaderParameter(a,g.COMPILE_STATUS))throw Error(g.getShaderInfoLog(a));return a}
@@ -159,13 +162,20 @@ function frame(now){
  let dt=Math.min(.05,(now-last)/1000);last=now
  if(hero){
    heroElapsed+=dt;
-   if(heroElapsed>=4){playing=false;apply(sample(-1,0));render(0);return;}
+   if(heroElapsed>=clips[id].duration || motion.matches || document.hidden){
+     playing=false;id=-1;time=0;apply(sample(-1,0));render();return;
+   }
  }
  let dirty=playing||blend<1||spin||Math.abs(rate)>.0001||Math.abs(target-angle)>.00001
  rate+=((spin?.69:0)-rate)*(1-Math.exp(-dt*8));target+=rate*dt;angle+=(target-angle)*(1-Math.exp(-dt*17))
  if(playing){time+=dt;if(time>=clips[id].duration&&id>=14){time=clips[id].duration;playing=false;sync()}else time%=clips[id].duration}
  if(dirty){
  let p=sample(id,time)
+ // Combine the peek with a short wink near the end of the wave.
+ if(hero && peek && id===waveIndex && winkIndex>=0 && time>1.06){
+   const wink=sample(winkIndex,time-1.06);
+   p.f=wink.f;
+ }
  if(blend<1){
  blend=Math.min(1,blend+dt*5);let h=blend*blend*(3-2*blend),mix=(a,b)=>a.map((x,j)=>x+(b[j]-x)*h)
  p.f=mix(previous.f,p.f)
@@ -175,20 +185,26 @@ function frame(now){
 
 apply(sample(-1,0));render(0);sync()
 if(hero)root.dataset.harshState='ready';
-if(!matchMedia('(prefers-reduced-motion: reduce)').matches){
- const greeting=hero ? clips.findIndex((c,i)=>i<14 && /wave|greet|hello/i.test(c.name)) : 0;
+const motion=matchMedia('(prefers-reduced-motion: reduce)');
+const waveIndex=clips.findIndex(c=>c.name==='Wave');
+const winkIndex=clips.findIndex(c=>c.name==='Wink');
+if(hero){
  replay=()=>{
    if(heroStopped)return;
    cancelAnimationFrame(raf);
+   const index=clips.findIndex(c=>c.name===requested);
+   if(index<0 || motion.matches || document.hidden){
+     id=-1;playing=false;time=0;apply(sample(-1,0));render();
+     root.dataset.gesture='Still';
+     return;
+   }
    heroElapsed=0;last=performance.now();
-   choose(greeting<0?0:greeting);
-   if(hero)raf=requestAnimationFrame(frame);
+   choose(index);
+   root.dataset.gesture=clips[index].name;
+   raf=requestAnimationFrame(frame);
  };
  if(!peek||pending)replay();
-}else if(hero){
- replay=()=>render();
-}
-if(!hero)requestAnimationFrame(frame)
+}else requestAnimationFrame(frame)
 }
 init().catch(() => {
  if(heroStopped)return;

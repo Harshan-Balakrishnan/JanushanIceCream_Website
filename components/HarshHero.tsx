@@ -12,7 +12,7 @@ export default function HarshHero({ peek = false }: { peek?: boolean }) {
     window.clearTimeout(timer.current);
     setVisible(true);
     stage.current?.dispatchEvent(new Event("jic-wave"));
-    timer.current = window.setTimeout(() => setVisible(false), 4400);
+    timer.current = window.setTimeout(() => setVisible(false), 2670);
   }
   useEffect(() => () => window.clearTimeout(timer.current), []);
   useEffect(() => {
@@ -21,7 +21,7 @@ export default function HarshHero({ peek = false }: { peek?: boolean }) {
     let active = true;
     let cleanup: (() => void) | undefined;
     // A local versioned renderer; no customer data is shared and no modal is used.
-    const viewer = "/brand/harsh/viewer.js";
+    const viewer = "/brand/harsh/viewer.js?v=2";
     import(/* webpackIgnore: true */ viewer)
       .then(({ mountHarsh }) => {
         if (active) cleanup = mountHarsh(element, { hero: true, peek });

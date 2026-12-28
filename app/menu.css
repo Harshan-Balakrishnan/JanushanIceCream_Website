@@ -201,3 +201,30 @@
 #locations .map-badge span {flex:none}
 #locations .map-badge strong {letter-spacing:0;line-height:1.25;font-size:clamp(12px,1.2vw,16px)}
 #locations .map-badge:focus-visible {outline:3px solid #ffdc79}
+
+/* Give the action and Harsh separate space, including touch screens. */
+.detail-tools {display:flex;align-items:center;justify-content:space-between;gap:8px}
+.treat-info .treat-guest {display:grid;width:clamp(60px,6vw,82px)}
+.treat-info .save-treat,.saved-filter,.clear-menu {
+ display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:44px;
+ padding:8px 15px;border-radius:999px;border:1px solid #ffffff70;background:#ffffff0d;
+ color:#fff;font-weight:700;font-size:.94rem;line-height:1.2
+}
+.treat-info .save-treat {color:#123179;background:#f4f7ff;border-color:#ccd8ee}
+.save-treat span,.saved-filter span {font-size:1.3em;line-height:1}
+.treat-info .save-treat[aria-pressed=true],.saved-filter[aria-pressed=true] {
+ background:#fff0f4;color:#9b163d;border-color:#fdbbcc
+}
+.saved-heart {color:#bf1847;font-size:1.25em}
+.save-note {font-size:.8rem;color:#526381;margin:0 0 18px}
+.treat-copy>small {font-size:.74rem;color:#4f6384;font-weight:700;letter-spacing:.05em;text-transform:uppercase}
+.menu-results {gap:6px 14px}
+.menu-browse {flex-wrap:wrap}
+@media(hover:hover){
+ .saved-filter:hover,.clear-menu:hover {border-color:white}
+ .treat-info .save-treat:hover {border-color:#c84162}
+}
+@media(max-width:380px){
+ .treat-info .save-treat {padding:9px 11px;font-size:.88rem}
+ .treat-info .treat-guest {width:54px}
+}

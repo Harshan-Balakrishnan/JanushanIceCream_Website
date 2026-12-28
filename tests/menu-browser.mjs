@@ -66,6 +66,7 @@ try{
  await run('document.querySelector("button[aria-label=\'Wave to Harsh\']").scrollIntoView({block:"center",behavior:"instant"})');
  await click('button[aria-label="Wave to Harsh"]');
  await until('document.querySelector("[data-show=true] canvas")');
+ await until('document.querySelector("[data-harsh-hero]")?.dataset.gesture==="Wave"');
  assert.equal(await run('return document.querySelectorAll("[data-harsh-hero] canvas").length'),1);
  assert.ok(await run('return !document.body.innerText.includes("Meet Harsh") && !document.querySelector("dialog[open]")'));
  for(const w of [320,375,768,1366]){
@@ -88,6 +89,8 @@ try{
  for (let i=1;i<=3;i++){
    await run('document.querySelector(".treat:nth-child('+i+')").focus()');
    await until('document.querySelector(".treat:focus .treat-guest canvas[data-drawn]")');
+   const gesture=await run('return document.querySelector(".menu-lockup [data-harsh-hero]").dataset.gesture');
+   assert.ok(i===3 ? gesture==='Glance' : ['Point','Wink','Present','Happy'].includes(gesture), 'Unexpected gesture '+gesture);
    assert.ok(await run('const e=document.querySelector(".treat:focus"),g=e.querySelector(".treat-guest").getBoundingClientRect();return document.querySelectorAll(".treat-guest canvas").length===1 && g.top>=e.querySelector(".treat-photo").getBoundingClientRect().bottom-1 && g.bottom<=e.querySelector("strong").getBoundingClientRect().top+1'));
  }
  await click('.stock-filter input');await until('document.querySelectorAll(".treat").length===2');
@@ -98,6 +101,7 @@ try{
    assert.ok(await run('const card=document.querySelector(".treat:only-child");return card.offsetWidth>=innerWidth*.72 && card.scrollWidth<=card.clientWidth+1 && card.querySelector(".treat-view").offsetHeight>=44 && getComputedStyle(card.querySelector("img")).objectFit==="contain"'), 'Single product layout at '+w);
  }
  await search('කෝන්');await until('document.querySelectorAll(".treat").length===1');
+ await search('CONES   waffle');await until('document.querySelectorAll(".treat").length===1');
  await search('unlisted');await until('document.querySelector(".treat-empty button")');
  await click('.treat-empty button');await until('document.querySelectorAll(".treat").length===3');
  await click('.treat-tabs button:nth-child(2)');await until('document.querySelectorAll(".treat").length===1');
@@ -106,11 +110,20 @@ try{
  await until('document.querySelector(".treat strong")?.textContent==="Ice Chock"');
  await resize(375);await click('.treat:nth-child(3)');
  await until('document.querySelector("dialog[open]")?.textContent.includes("200")');
+ await until('document.querySelector("dialog .treat-guest canvas[data-drawn]")');
+ await click('.save-treat');
+ await until('document.querySelector(".save-treat[aria-pressed=true]") && document.querySelector("[data-harsh-hero]").dataset.gesture==="Jump"');
+ assert.ok(await run('const btn=document.querySelector(".save-treat"),g=document.querySelector("dialog .treat-guest");return btn.getBoundingClientRect().right<=g.getBoundingClientRect().left && document.querySelector("dialog").scrollWidth<=document.querySelector("dialog").clientWidth+1'));
  version=1;await run('window.dispatchEvent(new Event("online"))');
  await until('document.querySelector("dialog[open]")?.textContent.includes("225")');
  await until('document.querySelector("dialog[open]")?.textContent.includes("Sold out")');
  assert.ok(await run('return document.querySelector("dialog img").src.includes("ffff")&&!document.querySelector("dialog a[href*=\'wa.me\']")'));
+ await until('document.querySelector("[data-harsh-hero]").dataset.gesture==="Glance"');
  await click('.treat-close');await until('!document.querySelector("dialog")');
+ await click('.saved-filter');
+ await until('document.querySelectorAll(".treat").length===1 && document.querySelector(".treat strong")?.textContent==="Waffle cone"');
+ await click('.stock-filter input');await until('document.querySelector(".treat-empty button")');
+ await click('.treat-empty button');await until('document.querySelectorAll(".treat").length===3');
  version=2;await run('window.dispatchEvent(new Event("online"))');
  await until('!document.querySelector(".treat") && document.body.innerText.includes("temporarily unavailable")');
  version=3;await run('window.dispatchEvent(new Event("online"))');

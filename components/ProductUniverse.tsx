@@ -44,7 +44,10 @@ function ProductPhoto({ product, large = false }: { product: Product; large?: bo
 
 // One small canvas only while the pointer or keyboard focus is on a card.
 // Use the header's already loaded model, including the reduced-motion pose.
-function ProductGreeting() {
+type Gesture = "Glance" | "Happy" | "Wink" | "Point" | "Jump" | "Present";
+const browsing: Gesture[] = ["Point", "Wink", "Happy", "Present"];
+
+function ProductGreeting({gesture}: {gesture: Gesture}) {
   const surface = useRef<HTMLCanvasElement>(null);
   useEffect(() => {
     const node = surface.current;
@@ -52,18 +55,21 @@ function ProductGreeting() {
     if (!node || !source) return;
     const show = () => {
       if (source.getAttribute("data-harsh-state") === "ready") {
-        source.dispatchEvent(new CustomEvent("jic-wave", { detail: { surface: node } }));
+        source.dispatchEvent(new CustomEvent("jic-wave", { detail: { surface: node, gesture } }));
       }
     };
     const observer = new MutationObserver(show);
     observer.observe(source, {attributes:true, attributeFilter:["data-harsh-state"]});
     show();
     return () => observer.disconnect();
-  }, []);
+  }, [gesture]);
   return <canvas ref={surface} width={208} height={208} aria-hidden="true" />;
 }
 
-function Details({product, live, onClose}: {product: Product; live: boolean; onClose: () => void}) {
+function Details({product, live, onClose, saved, toggle, temporary}: {
+  product: Product; live: boolean; onClose: () => void; saved: boolean; toggle: () => void; temporary: boolean;
+}) {
+  const [celebrate, setCelebrate] = useState(false);
   const dialog = useRef<HTMLDialogElement>(null);
   const firstPrice = useRef(product.price);
   const availability = live ? product.availability : undefined;
@@ -84,6 +90,15 @@ function Details({product, live, onClose}: {product: Product; live: boolean; onC
       <button type="button" className="treat-close" onClick={onClose} aria-label="Close product details">×</button>
       <ProductPhoto product={product} large />
       <div className="treat-copy">
+        <div className="detail-tools">
+          <button type="button" aria-pressed={saved} onClick={() => { setCelebrate(!saved); toggle(); }} className="save-treat">
+            <span aria-hidden="true">{saved ? "♥" : "♡"}</span> {saved ? "Saved" : "Save favourite"}
+          </button>
+          <span className="treat-guest" aria-hidden="true">
+            <ProductGreeting gesture={availability === "sold-out" ? "Glance" : celebrate ? "Jump" : "Wink"} />
+          </span>
+        </div>
+        <div className="save-note" role="status">{temporary ? "Favourites last for this visit only." : "Favourites are saved on this device."}</div>
         <small>{category(product)}</small>
         <h2 id="treat-title">{product.name}</h2>
         {product.nameTa && product.nameTa !== product.name && <p lang="ta">{product.nameTa}</p>}
@@ -101,6 +116,17 @@ function Details({product, live, onClose}: {product: Product; live: boolean; onC
   </dialog>;
 }
 
+// Store only product IDs. Never cache contact details, prices or stock locally.
+const favouriteKey = "jic.menu.saved.v1." + (hostedStagingMenu ? "staging" : erpPreviewEnabled ? "preview" : "shop");
+function readSaved(): string[] {
+  const ids: unknown = JSON.parse(localStorage.getItem(favouriteKey) || "[]");
+  return Array.isArray(ids) ? [...new Set(ids.filter(id => typeof id === "string"))] : [];
+}
+
+function searchText(input: string) {
+  return input.normalize("NFC").toLowerCase().trim().replace(/\s+/g, " ");
+}
+
 export default function ProductUniverse({reviewBuild = false}: {reviewBuild?: boolean}) {
   const {phone} = useShop();
   const source = useCatalogCollection<Product>("products", defaultProducts);
@@ -109,7 +135,33 @@ export default function ProductUniverse({reviewBuild = false}: {reviewBuild?: bo
   const [query, setQuery] = useState("");
   const [availableOnly, setAvailableOnly] = useState(false);
   const [sort, setSort] = useState("featured");
-  const [greeting, setGreeting] = useState("");
+  const [greeting, setGreeting] = useState<{id:string; gesture:Gesture} | null>(null);
+  const turn = useRef(0);
+  const [saved, setSaved] = useState<string[]>([]);
+  const [savedOnly, setSavedOnly] = useState(false);
+  const [temporary, setTemporary] = useState(false);
+  useEffect(() => {
+    function sync() {
+      try { setSaved(readSaved()); } catch { setTemporary(true); }
+    }
+    sync();
+    const update = (event: StorageEvent) => { if (!event.key || event.key === favouriteKey) sync(); };
+    window.addEventListener("storage", update);
+    return () => window.removeEventListener("storage", update);
+  }, []);
+  function toggleSaved(id: string) {
+    const next = saved.includes(id) ? saved.filter(key=>key!==id) : [...saved,id];
+    setSaved(next);
+    try { localStorage.setItem(favouriteKey, JSON.stringify(next)); setTemporary(false); }
+    catch { setTemporary(true); }
+  }
+  function showAll() {
+    setQuery(""); setFilter(""); setAvailableOnly(false); setSavedOnly(false); setSort("featured");
+  }
+  function greet(p: Product) {
+    const gesture = p.availability === "sold-out" ? "Glance" : saved.includes(p.id) ? "Happy" : browsing[turn.current++ % browsing.length];
+    setGreeting({id:p.id, gesture});
+  }
   const [selection, setSelection] = useState("");
   // A Vercel review build may have no shop credentials. Never replace a published
   // menu (including an empty menu) or display an illustration in an ERP session.
@@ -120,25 +172,28 @@ export default function ProductUniverse({reviewBuild = false}: {reviewBuild?: bo
   const products = useMemo(() => catalogue.filter(p => p && p.active !== false &&
     typeof p.name === "string" && p.name.trim() && Number.isFinite(p.price) && p.price >= 0), [catalogue]);
   const categories = useMemo(() => ["", ...new Set(products.map(category))], [products]);
+  const favourites = useMemo(() => new Set(saved), [saved]);
+  const savedCount = products.filter(product=>favourites.has(product.id)).length;
   const selected = products.find(p => p.id === selection);
   useEffect(() => {
     if (selection && !selected) setSelection("");
     if (filter && !categories.includes(filter)) setFilter("");
   }, [selection, selected, filter, categories]);
   const visible = useMemo(() => {
-    const term = query.trim().toLowerCase();
+    const terms = searchText(query).split(" ").filter(Boolean);
     return products.filter(product =>
+      (!savedOnly || favourites.has(product.id)) &&
       (!live || !availableOnly || product.availability === "in-stock" || product.availability === "low-stock") &&
-      (!filter || category(product) === filter) && (!term ||
+      (!filter || category(product) === filter) && terms.every(term =>
         [product.name, product.nameTa, product.nameSi, category(product), product.eyebrow, product.blurb]
-          .some(v => typeof v === "string" && v.toLowerCase().includes(term)))
+          .some(v => typeof v === "string" && searchText(v).includes(term)))
     ).sort((a,b) => {
       if (sort === "low") return a.price - b.price;
       if (sort === "high") return b.price - a.price;
       if (sort === "name") return a.name.localeCompare(b.name);
       return Number(!!b.featured)-Number(!!a.featured) || (a.sortOrder||0)-(b.sortOrder||0);
     });
-  }, [filter, products, query, sort, live, availableOnly]);
+  }, [filter, products, query, sort, live, availableOnly, savedOnly, favourites]);
   const loading = state === "loading" && !products.length;
   return <section className="jic-list" id="menu" aria-labelledby="menu-title">
     <div className="treat-heading">
@@ -163,6 +218,10 @@ export default function ProductUniverse({reviewBuild = false}: {reviewBuild?: bo
       {categories.map(c => <button key={c} type="button" aria-pressed={filter === c} onClick={() => setFilter(c)}>{c || "All treats"}</button>)}
     </div>
     <div className="menu-results">
+    {(savedCount > 0 || savedOnly) && <button type="button" className="saved-filter" aria-pressed={savedOnly}
+      onClick={()=>setSavedOnly(!savedOnly)}><span aria-hidden="true">♥</span> Favourites ({savedCount})</button>}
+    {visible.length>0 && (filter || query || availableOnly || savedOnly || sort!=="featured") &&
+      <button className="clear-menu" type="button" onClick={showAll}>Reset</button>}
     <p className="treat-count" role="status">{loading ? "Loading the menu…" : products.length ?
       visible.length+" of "+products.length+(products.length===1?" treat":" treats") : live ? "No treats published yet" : "Menu temporarily unavailable"}</p>
     {live && products.length > 0 && <label className="stock-filter"><input type="checkbox" checked={availableOnly} onChange={event=>setAvailableOnly(event.target.checked)} /> In stock only</label>}
@@ -170,22 +229,22 @@ export default function ProductUniverse({reviewBuild = false}: {reviewBuild?: bo
     </div>
     {visible.length > 0 ? <div className="treat-grid" data-results={visible.length}>
       {visible.map(p => <button type="button" className="treat"
-        onPointerEnter={e=>{ if(e.pointerType !== "touch") setGreeting(p.id); }}
-        onPointerLeave={()=>setGreeting(id=>id===p.id ? "" : id)}
-        onFocus={()=>setGreeting(p.id)}
-        onBlur={()=>setGreeting(id=>id===p.id ? "" : id)}
+        onPointerEnter={e=>{ if(e.pointerType !== "touch") greet(p); }}
+        onPointerLeave={()=>setGreeting(current=>current?.id===p.id ? null : current)}
+        onFocus={event=>{ if(event.currentTarget.matches(":focus-visible")) greet(p); }}
+        onBlur={()=>setGreeting(current=>current?.id===p.id ? null : current)}
         onPointerMove={event=>{
           if(event.pointerType!=="mouse" || visible.length === 1)return;
           const card=event.currentTarget, box=card.getBoundingClientRect();
           card.style.setProperty("--yaw", ((event.clientX-box.left)/box.width*10-5)+"deg");
           card.style.setProperty("--pitch", (5-(event.clientY-box.top)/box.height*10)+"deg");
-        }} key={p.id} aria-haspopup="dialog" onClick={()=>setSelection(p.id)}>
+        }} key={p.id} aria-haspopup="dialog" onClick={()=>{setGreeting(null);setSelection(p.id);}}>
         <ProductPhoto product={p} large={visible.length === 1} />
         <span className="treat-meta">
           <span className="treat-label">
-            <small>{category(p)}</small>
+            <small>{favourites.has(p.id) && <span className="saved-heart" aria-label="Saved">♥ </span>}{category(p)}</small>
             <span className="treat-guest" aria-hidden="true">
-              {greeting===p.id && <ProductGreeting />}
+              {!selection && greeting?.id===p.id && <ProductGreeting gesture={greeting.gesture} />}
             </span>
           </span>
           <strong>{p.name}</strong>
@@ -201,14 +260,15 @@ export default function ProductUniverse({reviewBuild = false}: {reviewBuild?: bo
       </button>)}
     </div> : loading ? <div className="treat-grid" aria-hidden="true">{[1,2,3,4].map(i=><div key={i} className="treat-placeholder"/>)}</div> :
       <div className="treat-empty">{products.length ? <>
-        <p>Try a different name or clear your filters.</p>
-        <button type="button" onClick={()=>{setFilter("");setAvailableOnly(false);setQuery("");setSort("featured");}}>Show all products</button>
+        <p>{savedOnly && !savedCount ? "Open a product and tap Save favourite to keep it here." : "Try a different name or clear your filters."}</p>
+        <button type="button" onClick={showAll}>Show all products</button>
       </> : <>
         <p>{live ? "Call the shop to ask what’s available today." : "We couldn’t confirm the latest menu. Please try again or call the shop."}</p>
         {!live && <button type="button" onClick={()=>window.location.reload()}>Try again</button>}
         {!hostedStagingMenu && <a href={"tel:"+phone}>Call the shop</a>}
       </>}</div>}
     {visible.length>0 && !hostedStagingMenu && <p className="treat-foot">Collect at Nelukkulam. Please confirm your order with the shop before you travel.</p>}
-    {selected && <Details key={selected.id} product={selected} live={live} onClose={()=>setSelection("")} />}
+    {selected && <Details key={selected.id} product={selected} live={live} saved={favourites.has(selected.id)}
+      temporary={temporary} toggle={()=>toggleSaved(selected.id)} onClose={()=>setSelection("")} />}
   </section>;
 }
