@@ -24,10 +24,10 @@ test("the pre-rendered homepage offers a safe collection fallback", () => {
 });
 
 
-test("Harsh is discoverable and the versioned 3D model is loaded only on demand", () => {
+test("Harsh is part of the storefront hero and uses the original versioned 3D model", () => {
   const html = readFileSync(".next/server/app/index.html", "utf8").replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, "");
-  assert.match(html, /<button[^>]*aria-haspopup="dialog"[^>]*>Meet Harsh<\/button>/);
-  assert.doesNotMatch(html, /<iframe[^>]*\/brand\/harsh|Harsh\.glb/);
+  assert.match(html, /<iframe[^>]*src="\/brand\/harsh\/index\.html\?hero=1"/);
+  assert.doesNotMatch(html, /Meet Harsh|aria-haspopup="dialog"[^>]*>Meet Harsh/);
   const model = readFileSync("public/brand/harsh/Harsh.glb");
   assert.equal(model.toString("ascii", 0, 4), "glTF");
   assert.equal(model.readUInt32LE(4), 2);

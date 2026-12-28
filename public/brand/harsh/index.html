@@ -1,13 +1,27 @@
 <!doctype html><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>Harsh • Harsh in motion</title>
-<style>*{box-sizing:border-box}body{margin:0;color:#122454;background:#eef4ff;font:15px system-ui}main{max-width:1060px;margin:auto;padding:3vh 3vw;display:grid;grid-template-columns:1fr 315px;align-items:center;min-height:95vh}canvas{width:min(100%,79vh);display:block;touch-action:none;cursor:grab;background:radial-gradient(ellipse 33% 3% at 50% 89%,#19346422,transparent)}aside{padding:22px;border-radius:26px;background:white;box-shadow:0 12px 45px #2148790d}small{font-weight:700;color:#476194;letter-spacing:2px}h1{margin:6px 0 18px;font-size:28px}section{display:grid;grid-template-columns:1fr 1fr;gap:6px}button{font:inherit;cursor:pointer;border:0;background:#edf3ff;color:inherit;border-radius:12px;padding:9px 5px}button:hover{background:#d6e4ff}button[aria-pressed=true],#play{background:#153e98;color:white}nav{display:flex;gap:5px;margin:14px 0 0}nav button{flex:1}p{margin:11px 0 0;font-size:13px;color:#526891}@media(max-width:720px){main{display:block;padding:8px}canvas{width:min(100%,46vh);margin:auto}aside{padding:14px}section{grid-template-columns:repeat(3,1fr)}h1{font-size:22px;margin:2px 0 8px}button{font-size:14px;padding:8px 2px}}</style>
-<main><canvas width=760 height=760 aria-label="Harsh 3D"></canvas><aside><small>JANUSHAN ICE CREAM</small><h1>Harsh in motion</h1><p style="margin:0 0 12px">The vanilla curl forms the J in Janushan.</p><section></section><nav><button id=play>Pause</button><button id=spin>360°</button><button id=front>Front</button><button id=rest>Rest</button></nav><p id=note>Drag to turn · Select a motion to replay</p></aside></main>
+<style>*{box-sizing:border-box}body{margin:0;color:#122454;background:#eef4ff;font:15px system-ui}main{max-width:1060px;margin:auto;padding:3vh 3vw;display:grid;grid-template-columns:1fr 315px;align-items:center;min-height:95vh}canvas{width:min(100%,79vh);display:block;touch-action:none;cursor:grab;background:radial-gradient(ellipse 33% 3% at 50% 89%,#19346422,transparent)}aside{padding:22px;border-radius:26px;background:white;box-shadow:0 12px 45px #2148790d}small{font-weight:700;color:#476194;letter-spacing:2px}h1{margin:6px 0 18px;font-size:28px}section{display:grid;grid-template-columns:1fr 1fr;gap:6px}button{font:inherit;cursor:pointer;border:0;background:#edf3ff;color:inherit;border-radius:12px;padding:9px 5px}button:hover{background:#d6e4ff}button[aria-pressed=true],#play{background:#153e98;color:white}nav{display:flex;gap:5px;margin:14px 0 0}nav button{flex:1}p{margin:11px 0 0;font-size:13px;color:#526891}@media(max-width:720px){main{display:block;padding:8px}canvas{width:min(100%,46vh);margin:auto}aside{padding:14px}section{grid-template-columns:repeat(3,1fr)}h1{font-size:22px;margin:2px 0 8px}button{font-size:14px;padding:8px 2px}}
+.hero-fallback{display:none}
+html.hero-embed,html.hero-embed body{background:transparent;width:100%;height:100%;overflow:hidden}
+.hero-embed main{width:100%;height:100%;padding:0;margin:0;min-height:0;max-width:none;display:grid;place-items:center}
+.hero-embed canvas,.hero-embed .hero-fallback{grid-area:1/1;width:100%;height:100%;max-width:100%;max-height:100%;object-fit:contain;margin:0;touch-action:auto;background:none;cursor:default}
+.hero-embed aside{display:none}
+.hero-embed .hero-fallback{display:block}
+.hero-embed[data-harsh-state="ready"] .hero-fallback{display:none}
+.hero-embed:not([data-harsh-state="ready"]) canvas{visibility:hidden}
+</style>
+<noscript><style>main{display:grid;place-items:center;padding:0;min-height:0}main canvas,main aside{display:none}.hero-fallback{display:block;width:100%;height:auto}</style></noscript>
+<main><canvas width=760 height=760 aria-label="Harsh 3D"></canvas><img class="hero-fallback" src="/brand/mascot-peek.png" alt="Harsh"><aside><small>JANUSHAN ICE CREAM</small><h1>Harsh in motion</h1><p style="margin:0 0 12px">The vanilla curl forms the J in Janushan.</p><section></section><nav><button id=play>Pause</button><button id=spin>360°</button><button id=front>Front</button><button id=rest>Rest</button></nav><p id=note>Drag to turn · Select a motion to replay</p></aside></main>
 <script type="module">
-window.addEventListener('keydown', event => {
- if (event.key === 'Escape' && window.parent !== window) {
-  event.preventDefault();
-  window.parent.postMessage('jic:harsh-close', window.location.origin);
- }
-});
+// A compact, transparent, decorative hero uses the same versioned GLB and renderer.
+const hero = new URLSearchParams(location.search).get('hero') === '1';
+const root = document.documentElement;
+if(hero){root.classList.add('hero-embed');root.dataset.harshState='loading';}
+let heroStopped=false;
+if(hero){
+ const canvas=document.querySelector('canvas');
+ canvas.width=canvas.height=560;
+ canvas.addEventListener('webglcontextlost',()=>{heroStopped=true;root.dataset.harshState='fallback';});
+}
 async function init(){
 const C=document.querySelector('canvas'),N=C.width,G=C.getContext('webgl2',{antialias:false,premultipliedAlpha:false}),{sin,cos}=Math
 if (!G) { throw new Error('WebGL2 unavailable'); }
@@ -125,8 +139,14 @@ $('#play').onclick=()=>{if(id<0)return choose(0);if(id>=14&&!playing&&time>=clip
 C.onpointerdown=e=>{drag=e.clientX;spin=false;rate=0;target=angle;C.setPointerCapture(e.pointerId);sync()}
 C.onpointermove=e=>{if(drag!==null){target+=(e.clientX-drag)*6/C.clientWidth;drag=e.clientX}}
 C.onlostpointercapture=()=>drag=null
+let heroElapsed=0;
 function frame(now){
+ if(heroStopped)return;
  let dt=Math.min(.05,(now-last)/1000);last=now
+ if(hero){
+   heroElapsed+=dt;
+   if(heroElapsed>=4){playing=false;apply(sample(-1,0));render(0);return;}
+ }
  let dirty=playing||blend<1||spin||Math.abs(rate)>.0001||Math.abs(target-angle)>.00001
  rate+=((spin?.69:0)-rate)*(1-Math.exp(-dt*8));target+=rate*dt;angle+=(target-angle)*(1-Math.exp(-dt*17))
  if(playing){time+=dt;if(time>=clips[id].duration&&id>=14){time=clips[id].duration;playing=false;sync()}else time%=clips[id].duration}
@@ -138,11 +158,18 @@ function frame(now){
  p.state.forEach((n,i)=>{for(let k of ['rotation','translation','scale']){let a=previous.state[i][k],b=n[k],def=k==='rotation'?[0,0,0,1]:[1,1,1];if(k==="scale"&&(i===4||i===25))continue;if(a||b)n[k]=mix(a||def,b||def)}})}
  apply(p);render(0)}
  requestAnimationFrame(frame)}
+
 apply(sample(-1,0));render(0);sync()
-if(!matchMedia('(prefers-reduced-motion: reduce)').matches)choose(0)
-requestAnimationFrame(frame)
+if(hero)root.dataset.harshState='ready';
+if(!matchMedia('(prefers-reduced-motion: reduce)').matches){
+ const greeting=hero ? clips.findIndex((c,i)=>i<14 && /wave|greet|hello/i.test(c.name)) : 0;
+ choose(greeting<0?0:greeting);
+ if(hero)requestAnimationFrame(frame);
+}
+if(!hero)requestAnimationFrame(frame)
 }
 init().catch(() => {
+ if(hero){heroStopped=true;root.dataset.harshState='fallback';return;}
  const canvas = document.querySelector('canvas');
  if (canvas) canvas.outerHTML = '<img style="width:min(100%,46vh);margin:auto;display:block" alt="Harsh resting pose" src="/brand/mascot-peek.png">';
  document.querySelector('nav').style.display = 'none';

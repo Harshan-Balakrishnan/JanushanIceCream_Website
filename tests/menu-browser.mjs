@@ -54,12 +54,21 @@ const navigate=path=>command('/session/'+sid+'/url',{url:site+path});
 const search=value=>run('const input=document.querySelector(".treat-search input"); Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,"value").set.call(input,'+JSON.stringify(value)+');input.dispatchEvent(new Event("input",{bubbles:true}))');
 try{
  await waitFor(()=>fetch(site+'/menu').then(r=>r.ok).catch(()=>false),'Next.js',70000);
- const session=await command('/session',{capabilities:{alwaysMatch:{browserName:'chrome','goog:chromeOptions':{args:['--headless','--disable-gpu','--disable-background-networking','--no-first-run']}}}});
+ const session=await command('/session',{capabilities:{alwaysMatch:{browserName:'chrome','goog:chromeOptions':{args:['--headless','--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--disable-background-networking','--no-first-run']}}}});
  sid=session.sessionId;
  const resize=width=>command('/session/'+sid+'/goog/cdp/execute',{cmd:'Emulation.setDeviceMetricsOverride',params:{width,height:850,deviceScaleFactor:1,mobile:width<600}});
  await resize(375);
  await navigate('/');
  await until('document.querySelector(".nav-cta")?.offsetWidth > 0');
+ // The real in-page GLB must render; a separate modal is not the experience.
+ await waitFor(()=>run('return document.querySelector("iframe[data-harsh-hero]")?.contentDocument?.documentElement.dataset.harshState==="ready"'),'Harsh GLB rendered',45000);
+ assert.equal(await run('return document.querySelectorAll("iframe[data-harsh-hero]").length'),1);
+ assert.ok(await run('return !document.body.innerText.includes("Meet Harsh") && !document.querySelector("dialog[open]")'));
+ for(const w of [320,375,768,1366]){
+   await resize(w);await sleep(150);
+   assert.ok(await run('const f=document.querySelector("iframe[data-harsh-hero]");const b=f.getBoundingClientRect();return b.width>=180&&b.right<=innerWidth&&b.left>=0&&document.documentElement.scrollWidth<=innerWidth'), 'Hero overflow at '+w);
+ }
+ await resize(375);
  await click('.nav-cta');
  await until('location.pathname==="/menu" && document.querySelectorAll(".treat").length===3');
  await until('document.documentElement.dataset.occasion==="pongal"');
