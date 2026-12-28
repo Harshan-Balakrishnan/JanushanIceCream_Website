@@ -136,6 +136,7 @@ export default function ProductUniverse({reviewBuild = false}: {reviewBuild?: bo
     </div>
     {hostedStagingMenu && <p className="treat-review" role="status">PRIVATE STAGING · Synthetic ERP menu, no real orders or travel.</p>}
     {gallery && <p className="treat-review" role="status">Photo preview · Prices and availability are hidden until the shop menu connects.</p>}
+    <div className="menu-browse">
     <div role="group" aria-label="Product categories" className="treat-tabs">
       {categories.map(c => <button key={c} type="button" aria-pressed={filter === c} onClick={() => setFilter(c)}>{c || "All treats"}</button>)}
     </div>
@@ -144,19 +145,25 @@ export default function ProductUniverse({reviewBuild = false}: {reviewBuild?: bo
       visible.length+" of "+products.length+(products.length===1?" treat":" treats") : live ? "No treats published yet" : "Menu temporarily unavailable"}</p>
     {live && products.length > 0 && <label className="stock-filter"><input type="checkbox" checked={availableOnly} onChange={event=>setAvailableOnly(event.target.checked)} /> In stock only</label>}
     </div>
-    {visible.length > 0 ? <div className="treat-grid">
+    </div>
+    {visible.length > 0 ? <div className="treat-grid" data-results={visible.length}>
       {visible.map(p => <button type="button" className="treat" onPointerMove={event=>{
-          if(event.pointerType!=="mouse")return;
+          if(event.pointerType!=="mouse" || visible.length === 1)return;
           const card=event.currentTarget, box=card.getBoundingClientRect();
           card.style.setProperty("--yaw", ((event.clientX-box.left)/box.width*10-5)+"deg");
           card.style.setProperty("--pitch", (5-(event.clientY-box.top)/box.height*10)+"deg");
         }} key={p.id} aria-haspopup="dialog" onClick={()=>setSelection(p.id)}>
-        <ProductPhoto product={p} />
+        <ProductPhoto product={p} large={visible.length === 1} />
         <span className="treat-meta">
           <small>{category(p)}</small>
           <strong>{p.name}</strong>
+          {visible.length === 1 && <>
+            {p.nameTa && p.nameTa !== p.name && <span lang="ta">{p.nameTa}</span>}
+            {p.nameSi && p.nameSi !== p.name && <span lang="si">{p.nameSi}</span>}
+          </>}
           <span className="treat-price">{live ? "Rs. "+money.format(p.price) : "Price on enquiry"}</span>
           {!gallery && <span className="treat-status" data-stock={live ? p.availability : undefined}>{stock(live ? p.availability : undefined)}</span>}
+          {visible.length === 1 && <span className="treat-view">View details <span aria-hidden="true">→</span></span>}
         </span>
         <span className="treat-more" aria-hidden="true">↗</span>
       </button>)}

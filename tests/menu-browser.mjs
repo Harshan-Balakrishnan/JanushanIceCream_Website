@@ -85,6 +85,10 @@ try{
  await click('.stock-filter input');await until('document.querySelectorAll(".treat").length===2');
  await click('.stock-filter input');await until('document.querySelectorAll(".treat").length===3');
  await search('வாப்பிள்');await until('document.querySelectorAll(".treat").length===1');
+ for(const w of [320,768,1366]){
+   await resize(w);await sleep(150);
+   assert.ok(await run('const card=document.querySelector(".treat:only-child");return card.offsetWidth>=innerWidth*.72 && card.scrollWidth<=card.clientWidth+1 && card.querySelector(".treat-view").offsetHeight>=44 && getComputedStyle(card.querySelector("img")).objectFit==="contain"'), 'Single product layout at '+w);
+ }
  await search('කෝන්');await until('document.querySelectorAll(".treat").length===1');
  await search('unlisted');await until('document.querySelector(".treat-empty button")');
  await click('.treat-empty button');await until('document.querySelectorAll(".treat").length===3');

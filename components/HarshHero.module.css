@@ -42,5 +42,7 @@
 }
 @media(max-width:900px){
   .title h1 { font-size:clamp(2.25rem,11.7vw,4rem); }
+  .peek { bottom:calc(100% - 0.75rem); }
+  .copy { padding-top:1.5rem; }
 }
 @media(prefers-reduced-motion:reduce){.peek .stage{transition:none}}
