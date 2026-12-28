@@ -9,7 +9,7 @@ const chapters = [
     marker: "2004",
     kicker: "WHERE THE STORY BEGINS",
     title: "A name made to last.",
-    copy: "JIC carries one date proudly across its identity: Since 2004. This chapter gives that beginning room to breathe — simple, confident and unmistakably ours.",
+    copy: "Our story began in 2004. We are proud of our Janushan name and our roots in Vavuniya.",
     visual: "/brand/brand2004.webp",
     alt: "Janushan Ice Cream logo",
     type: "logo",
@@ -18,25 +18,25 @@ const chapters = [
     marker: "CRAFT",
     kicker: "MADE IN SRI LANKA",
     title: "From flavour to feeling.",
-    copy: "The brand experience is built around the thing people remember most: the scoop itself. Rich flavour worlds, generous servings and a presentation designed to turn a treat into a moment.",
+    copy: "From waffle cones to cups and specials, there is a little treat for every occasion. Come find the one that makes your day sweeter.",
     visual: "/products/company.jpg",
-    alt: "JIC waffle cone",
+    alt: "Janushan Ice Cream company",
     type: "product",
   },
   {
     marker: "FLAVOUR",
     kicker: "FIVE WORLDS · ONE BRAND",
     title: "Every flavour has a mood.",
-    copy: "Strawberry, Mango, Chocolate, Vanilla and Mix Fruit each get their own atmosphere while staying inside one JIC visual language.",
+    copy: "Enjoy our five signature flavours: Strawberry, Mango, Chocolate, Vanilla and Mix Fruit. There is always another favourite to discover.",
     visual: "/flavours/All flavour.png",
-    alt: "Janushan mango flavour presentation",
+    alt: "Janushan ice cream flavours",
     type: "product",
   },
   {
     marker: "TODAY",
     kicker: "A SCOOP OF HAPPINESS",
     title: "The story is still being served.",
-    copy: "The website brings the heritage, products and playful side of JIC into one modern digital experience — made for phones, families and the next generation of customers.",
+    copy: "Whether you are sharing a treat with family or taking a break for yourself, we look forward to welcoming you to Janushan.",
     visual: "/products/special.webp",
     alt: "Janushan special ice cream",
     type: "product",
@@ -76,8 +76,8 @@ export default function StoryTimeline() {
 
           <header className="story-intro">
             <p className="section-kicker">OUR STORY · SINCE 2004</p>
-            <h2>Some brands have a timeline.<br /><em>JIC has a flavour trail.</em></h2>
-            <p>Instead of inventing dates or events, this experience tells the story using the brand facts and product world already established by JIC.</p>
+            <h2>From Vavuniya,<br /><em>with a scoop of happiness.</em></h2>
+            <p>Janushan Ice Cream is a Sri Lankan family business rooted in Nelukkulam, Vavuniya. Since 2004, ice cream has been at the heart of our story.</p>
           </header>
 
           {chapters.map((chapter, index) => (
@@ -117,7 +117,7 @@ export default function StoryTimeline() {
               <span>2004 → TODAY</span>
               <h3>One brand. Many flavours.<br />One story still unfolding.</h3>
               <p>JANUSHAN ICE CREAM</p>
-              <a href="#locations" className="button button-primary">Continue the Journey ↓</a>
+              <a href="#locations" className="button button-primary">Find our shop</a>
             </div>
           </motion.div>
         </div>
