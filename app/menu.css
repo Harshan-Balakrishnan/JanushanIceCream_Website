@@ -174,3 +174,30 @@
  .treat-grid[data-results="1"] .treat-meta strong {font-size:1.4rem}
  .treat-view {width:100%;justify-content:center;margin-top:6px}
 }
+
+/* Never overlay a product photo, name, price, availability or action. */
+.treat-label {display:flex;align-items:center;justify-content:space-between;gap:6px;width:100%}
+.treat-label small {min-width:0;overflow-wrap:anywhere}
+.treat-guest {flex:none;width:clamp(48px,5.6vw,78px);aspect-ratio:1;display:grid;place-items:center}
+.treat-guest canvas {width:100%;height:auto;background:url('/brand/mascot-peek.png') center/contain no-repeat}
+.treat-guest canvas[data-drawn] {background:none}
+.treat-grid[data-results="1"] .treat-guest {width:clamp(68px,8vw,102px)}
+.treat-grid[data-results="1"] .treat-meta {padding-block:20px}
+@media(max-width:600px){
+ .treat-grid:not([data-results="1"]) .treat-label {flex-wrap:wrap}
+ .treat-grid:not([data-results="1"]) .treat-guest {width:42px}
+ .treat-label small {letter-spacing:.02em;font-size:.68rem}
+ .treat-grid[data-results="1"] .treat-meta {padding-block:6px 18px}
+}
+@media(hover:none) and (pointer:coarse){
+ .treat-guest {display:none}
+ .treat-grid[data-results="1"] .treat-meta {padding-top:18px}
+}
+@media(prefers-reduced-motion:no-preference) {
+ .treat-guest canvas {animation:guest-arrival .28s ease-out both}
+ @keyframes guest-arrival {from{opacity:0;transform:translateY(7px) scale(.9)}to{opacity:1;transform:none}}
+}
+#locations .map-badge {left:12px;bottom:32px;max-width:calc(100% - 72px);padding:9px 13px;color:white;background:#071c59}
+#locations .map-badge span {flex:none}
+#locations .map-badge strong {letter-spacing:0;line-height:1.25;font-size:clamp(12px,1.2vw,16px)}
+#locations .map-badge:focus-visible {outline:3px solid #ffdc79}

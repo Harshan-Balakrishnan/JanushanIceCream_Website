@@ -3,8 +3,12 @@
 export function mountHarsh(container,{hero=false,peek=false}={}){
 const root=hero?container:document.documentElement;
 let heroStopped=false, pending=false, replay=null, raf=0;
-const wave=()=>{if(replay)replay();else pending=true;};
-if(peek)root.addEventListener('jic-wave',wave);
+let mirror=null;
+const wave=(event)=>{
+  mirror=event.detail?.surface?.getContext('2d')||null;
+  if(replay)replay();else pending=true;
+};
+if(hero)root.addEventListener('jic-wave',wave);
 const canvas=container.querySelector('canvas');
 if(!canvas)throw Error('Missing Harsh canvas');
 const onLost=()=>{heroStopped=true;if(hero)root.dataset.harshState='fallback';};
@@ -39,6 +43,13 @@ function sample(id,t){
  let n=path==='weights'?6:path==='rotation'?4:3,x=Math.min(data.length/n-1,t*(data.length/n-1)/clips[id].duration),i=Math.floor(x),j=Math.ceil(x)
  let v=Array.from({length:n},(_,k)=>data[n*i+k]+(x-i)*(data[n*j+k]-data[n*i+k]))
  if(path==='weights')f=v;else state[node][path]=v}
+ // Rest the free hand on the wordmark, keeping the authored wave on the opposite side.
+ if(peek && joints[7].name==='Shoulder.L' && joints[9].name==='Wrist.L'){
+   const roll=r=>[0,0,sin(r/2),cos(r/2)];
+   state[7].rotation=roll(1.14);
+   state[8].rotation=roll(.63);
+   state[9].rotation=roll(-2.02);
+ }
  return {state,f}}
 function apply({state,f}){
  expression.set(f);let world=[]
@@ -118,7 +129,18 @@ g.bindFramebuffer(g.FRAMEBUFFER,fb);g.enable(g.DEPTH_TEST);g.clear(g.COLOR_BUFFE
 for(let [vao,count,rgb] of meshes){g.bindVertexArray(vao);g.uniform4fv(paint,rgb);g.drawElements(g.TRIANGLES,count,g.UNSIGNED_INT,0)}
 g.bindFramebuffer(g.FRAMEBUFFER,null);g.bindVertexArray(null);g.disable(g.DEPTH_TEST);g.useProgram(post);g.drawArrays(g.TRIANGLES,0,3)
 }}
-let render=setup(G),id=-1,time=0,playing=false,spin=false,last=0,drag=null,rate=0,target=0,previous=null,blend=1
+const draw=setup(G);
+function render(){
+ draw(0);
+ // Mirror a frame into just the active product's reserved space. No second WebGL context.
+ if(mirror && mirror.canvas.isConnected){
+   const {width,height}=mirror.canvas;
+   mirror.clearRect(0,0,width,height);
+   mirror.drawImage(C,0,0,width,height);
+   mirror.canvas.dataset.drawn='true';
+ }else mirror=null;
+}
+let id=-1,time=0,playing=false,spin=false,last=0,drag=null,rate=0,target=0,previous=null,blend=1
 const $=s=>container.querySelector(s),buttons=hero?[]:clips.map((c,i)=>{let b=document.createElement('button');if([0,1,3,4,5,6,8,10,13,14,15].includes(i))return document.createElement("button");b.textContent=c.name;b.onclick=()=>choose(i);$('section').append(b);return b})
 function choose(i){previous=sample(id,time);id=i;time=0;if(i>=14){spin=false;rate=0;target=Math.round(angle/(2*Math.PI))*2*Math.PI+Math.PI/2;}blend=0;playing=id>=0;sync()}
 function sync(){if(hero)return;buttons.forEach((b,i)=>b.setAttribute('aria-pressed',i===id));$('#play').textContent=playing?'Pause':'Play';$('#spin').setAttribute('aria-pressed',spin)}
@@ -163,6 +185,8 @@ if(!matchMedia('(prefers-reduced-motion: reduce)').matches){
    if(hero)raf=requestAnimationFrame(frame);
  };
  if(!peek||pending)replay();
+}else if(hero){
+ replay=()=>render();
 }
 if(!hero)requestAnimationFrame(frame)
 }

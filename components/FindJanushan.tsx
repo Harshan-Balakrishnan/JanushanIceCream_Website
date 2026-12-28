@@ -35,9 +35,9 @@ export default function FindJanushan() {
   const loc = location ?? fallback[0];
   const maps = safeMapLink(loc.mapUrl);
 
-  // Use the shop's verified coordinates rather than geocoding the street address.
+  // Use the business ID from the directions link, centred on the same shop.
   const embed =
-    "https://www.google.com/maps?q=8.7563918,80.4542663&z=18&output=embed";
+    "https://www.google.com/maps?cid=12808993276831788015&ll=8.7563918,80.4542663&z=18&output=embed";
   const tel = shopPhone(loc.phone) ?? phone;
 
   return (
@@ -92,10 +92,10 @@ export default function FindJanushan() {
             referrerPolicy="no-referrer"
             allowFullScreen
           />
-          <div className="map-badge">
-            <span>JIC</span>
-            <strong>{(loc.name || fallback[0].name).toUpperCase()}</strong>
-          </div>
+          <a className="map-badge" href={maps} target="_blank" rel="noopener noreferrer">
+            <span aria-hidden="true">JIC</span>
+            <strong>Janushan Ice Cream Company ↗</strong>
+          </a>
         </div>
       </div>
     </section>

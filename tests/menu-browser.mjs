@@ -74,6 +74,7 @@ try{
    assert.ok(await run('const f=document.querySelector("[data-harsh-hero]");const b=f.getBoundingClientRect(),c=f.querySelector("canvas"),r=c.getBoundingClientRect();return b.width>=95&&b.right<=innerWidth&&b.left>=0&&Math.abs(r.width-r.height)<2&&Math.abs(r.width-b.width)<2&&getComputedStyle(c).backgroundColor==="rgba(0, 0, 0, 0)"&&getComputedStyle(c).visibility==="visible"&&document.documentElement.scrollWidth<=innerWidth'), 'Hero overflow at '+w);
  }
  await resize(375);
+ assert.ok(await run('return document.querySelector("#locations .map-badge").innerText.toLowerCase().includes("janushan ice cream company")'));
  await click('.nav-cta');
  await until('location.pathname==="/menu" && document.querySelectorAll(".treat").length===3');
  await until('document.documentElement.dataset.occasion==="pongal"');
@@ -84,6 +85,11 @@ try{
    assert.ok(await run('return document.documentElement.scrollWidth<=innerWidth && [...document.querySelectorAll(".treat")].every(e=>e.getBoundingClientRect().right<=innerWidth)'), 'Menu overflow at '+w);
  }
  assert.ok(await run('return !!document.querySelector(".menu-lockup canvas") && !document.querySelector(".harsh-greeting")'));
+ for (let i=1;i<=3;i++){
+   await run('document.querySelector(".treat:nth-child('+i+')").focus()');
+   await until('document.querySelector(".treat:focus .treat-guest canvas[data-drawn]")');
+   assert.ok(await run('const e=document.querySelector(".treat:focus"),g=e.querySelector(".treat-guest").getBoundingClientRect();return document.querySelectorAll(".treat-guest canvas").length===1 && g.top>=e.querySelector(".treat-photo").getBoundingClientRect().bottom-1 && g.bottom<=e.querySelector("strong").getBoundingClientRect().top+1'));
+ }
  await click('.stock-filter input');await until('document.querySelectorAll(".treat").length===2');
  await click('.stock-filter input');await until('document.querySelectorAll(".treat").length===3');
  await search('வாப்பிள்');await until('document.querySelectorAll(".treat").length===1');

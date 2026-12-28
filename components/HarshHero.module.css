@@ -51,3 +51,23 @@
 @supports (overflow:clip) {
   .entrance:global(.hero.cinematic-hero) { overflow:clip !important; }
 }
+
+/* The three illuminated initials spell JIC, including during a tap greeting. */
+.title:has(.trigger:is(:hover,:focus-visible),.peek[data-show=true]) h1 b {
+  color:#ffdc79;
+  text-shadow:0 0 .09em #fff0bc,0 0 .23em #ffbb4299,0 0 .47em #ffab2566;
+}
+@media(prefers-reduced-motion:no-preference){
+  .title h1 b:nth-of-type(2){transition-delay:.07s}
+  .title h1 b:nth-of-type(3){transition-delay:.14s}
+}
+@media(prefers-reduced-motion:reduce){.title h1 b{transition:none}}
+/* Fingers overlap the top edge of the N. Keep the torso behind the name. */
+.peek {
+  height:auto;
+  aspect-ratio:1/.58;
+  bottom:calc(100% - clamp(5px, .7vw, 10px));
+  clip-path:polygon(0 0,100% 0,100% 100%,67% 100%,67% 93%,0 93%);
+}
+.peek:not([data-show=true]) .stage{transform:translateY(62%)}
+@media(max-width:900px){.peek{bottom:calc(100% - .95rem)}}

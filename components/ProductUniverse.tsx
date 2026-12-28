@@ -42,6 +42,27 @@ function ProductPhoto({ product, large = false }: { product: Product; large?: bo
   </span>;
 }
 
+// One small canvas only while the pointer or keyboard focus is on a card.
+// Use the header's already loaded model, including the reduced-motion pose.
+function ProductGreeting() {
+  const surface = useRef<HTMLCanvasElement>(null);
+  useEffect(() => {
+    const node = surface.current;
+    const source = node?.closest(".jic-list")?.querySelector("[data-harsh-hero]");
+    if (!node || !source) return;
+    const show = () => {
+      if (source.getAttribute("data-harsh-state") === "ready") {
+        source.dispatchEvent(new CustomEvent("jic-wave", { detail: { surface: node } }));
+      }
+    };
+    const observer = new MutationObserver(show);
+    observer.observe(source, {attributes:true, attributeFilter:["data-harsh-state"]});
+    show();
+    return () => observer.disconnect();
+  }, []);
+  return <canvas ref={surface} width={208} height={208} aria-hidden="true" />;
+}
+
 function Details({product, live, onClose}: {product: Product; live: boolean; onClose: () => void}) {
   const dialog = useRef<HTMLDialogElement>(null);
   const firstPrice = useRef(product.price);
@@ -88,6 +109,7 @@ export default function ProductUniverse({reviewBuild = false}: {reviewBuild?: bo
   const [query, setQuery] = useState("");
   const [availableOnly, setAvailableOnly] = useState(false);
   const [sort, setSort] = useState("featured");
+  const [greeting, setGreeting] = useState("");
   const [selection, setSelection] = useState("");
   // A Vercel review build may have no shop credentials. Never replace a published
   // menu (including an empty menu) or display an illustration in an ERP session.
@@ -147,7 +169,12 @@ export default function ProductUniverse({reviewBuild = false}: {reviewBuild?: bo
     </div>
     </div>
     {visible.length > 0 ? <div className="treat-grid" data-results={visible.length}>
-      {visible.map(p => <button type="button" className="treat" onPointerMove={event=>{
+      {visible.map(p => <button type="button" className="treat"
+        onPointerEnter={e=>{ if(e.pointerType !== "touch") setGreeting(p.id); }}
+        onPointerLeave={()=>setGreeting(id=>id===p.id ? "" : id)}
+        onFocus={()=>setGreeting(p.id)}
+        onBlur={()=>setGreeting(id=>id===p.id ? "" : id)}
+        onPointerMove={event=>{
           if(event.pointerType!=="mouse" || visible.length === 1)return;
           const card=event.currentTarget, box=card.getBoundingClientRect();
           card.style.setProperty("--yaw", ((event.clientX-box.left)/box.width*10-5)+"deg");
@@ -155,7 +182,12 @@ export default function ProductUniverse({reviewBuild = false}: {reviewBuild?: bo
         }} key={p.id} aria-haspopup="dialog" onClick={()=>setSelection(p.id)}>
         <ProductPhoto product={p} large={visible.length === 1} />
         <span className="treat-meta">
-          <small>{category(p)}</small>
+          <span className="treat-label">
+            <small>{category(p)}</small>
+            <span className="treat-guest" aria-hidden="true">
+              {greeting===p.id && <ProductGreeting />}
+            </span>
+          </span>
           <strong>{p.name}</strong>
           {visible.length === 1 && <>
             {p.nameTa && p.nameTa !== p.name && <span lang="ta">{p.nameTa}</span>}
