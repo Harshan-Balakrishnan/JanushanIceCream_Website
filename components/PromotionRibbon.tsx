@@ -219,7 +219,7 @@ export default function PromotionRibbon() {
           <Image
             className="promo-mascot"
             src="/brand/mascot-promo.png"
-            alt="JANU mascot presenting the Janushan Ice Cream promotion board"
+            alt="Harsh mascot presenting the Janushan Ice Cream promotion board"
             width={1374}
             height={1145}
           />

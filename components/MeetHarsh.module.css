@@ -1,0 +1,10 @@
+.launch,.bar button{cursor:pointer;border:0;font:inherit;font-weight:750;color:#092575;background:#fff;border-radius:999px;min-height:42px;padding:0 16px;box-shadow:0 3px 14px #00114a1c}
+.launch:hover,.bar button:hover{background:#ffedaa}
+.launch:focus-visible,.bar button:focus-visible{outline:3px solid #ffbc35;outline-offset:3px}
+.panel{position:fixed;inset:0;margin:auto;border:0;padding:0;width:min(980px,96vw);height:min(780px,95dvh);max-width:96vw;max-height:95dvh;border-radius:22px;background:#eef4ff;color:#092575;overflow:hidden}
+.panel::backdrop{background:#041333bc}
+.bar{display:flex;justify-content:space-between;align-items:center;padding:6px 14px 6px 22px;height:56px;background:white;font:18px system-ui}
+.bar button{font-size:24px;width:42px;padding:0}
+.player{display:block;width:100%;height:calc(100% - 56px);border:none}
+:global(body):has(.panel[open]){overflow:hidden}
+.panel::backdrop{background:#071c46}

@@ -1,6 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
+import { createHash } from "node:crypto";
 
 // Exercise the production HTML before any managed catalogue or shop data is received.
 test("the pre-rendered homepage offers a safe collection fallback", () => {
@@ -20,4 +21,19 @@ test("the pre-rendered homepage offers a safe collection fallback", () => {
   assert.match(html, /href="https:\/\/wa\.me\/94776015041"/);
   // Generic chat is available offline. Product-specific drafts require a verified live product.
   assert.doesNotMatch(html, /href="https:\/\/wa\.me\/[^"]*\?text=|owner_dashboard\.php|Open and serving/);
+});
+
+
+test("Harsh is discoverable and the versioned 3D model is loaded only on demand", () => {
+  const html = readFileSync(".next/server/app/index.html", "utf8").replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, "");
+  assert.match(html, /<button[^>]*aria-haspopup="dialog"[^>]*>Meet Harsh<\/button>/);
+  assert.doesNotMatch(html, /<iframe[^>]*\/brand\/harsh|Harsh\.glb/);
+  const model = readFileSync("public/brand/harsh/Harsh.glb");
+  assert.equal(model.toString("ascii", 0, 4), "glTF");
+  assert.equal(model.readUInt32LE(4), 2);
+  assert.equal(model.readUInt32LE(8), model.length);
+  assert.equal(createHash("sha256").update(model).digest("hex"), "62a51f5e9b26d2a35d3913d29a7532dec9eedf103bee069dd3328309bb1e67d8");
+  const gltf = JSON.parse(model.toString("utf8", 20, 20 + model.readUInt32LE(12)));
+  assert.equal(gltf.animations.length, 16);
+  assert.match(readFileSync("public/brand/harsh/index.html", "utf8"), /fetch\("\.\/Harsh\.glb"\)/);
 });
