@@ -61,12 +61,12 @@ try{
  await navigate('/');
  await until('document.querySelector(".nav-cta")?.offsetWidth > 0');
  // The real in-page GLB must render; a separate modal is not the experience.
- await waitFor(()=>run('return document.querySelector("iframe[data-harsh-hero]")?.contentDocument?.documentElement.dataset.harshState==="ready"'),'Harsh GLB rendered',45000);
- assert.equal(await run('return document.querySelectorAll("iframe[data-harsh-hero]").length'),1);
+ await waitFor(()=>run('return document.querySelector("[data-harsh-hero]")?.dataset.harshState==="ready"'),'Harsh GLB rendered',45000);
+ assert.equal(await run('return document.querySelectorAll("[data-harsh-hero] canvas").length'),1);
  assert.ok(await run('return !document.body.innerText.includes("Meet Harsh") && !document.querySelector("dialog[open]")'));
  for(const w of [320,375,768,1366]){
    await resize(w);await sleep(150);
-   assert.ok(await run('const f=document.querySelector("iframe[data-harsh-hero]");const b=f.getBoundingClientRect();return b.width>=180&&b.right<=innerWidth&&b.left>=0&&document.documentElement.scrollWidth<=innerWidth'), 'Hero overflow at '+w);
+   assert.ok(await run('const f=document.querySelector("[data-harsh-hero]");const b=f.getBoundingClientRect(),c=f.querySelector("canvas"),r=c.getBoundingClientRect();return b.width>=180&&b.right<=innerWidth&&b.left>=0&&Math.abs(r.width-r.height)<2&&Math.abs(r.width-b.width)<2&&getComputedStyle(c).backgroundColor==="rgba(0, 0, 0, 0)"&&getComputedStyle(c).visibility==="visible"&&document.documentElement.scrollWidth<=innerWidth'), 'Hero overflow at '+w);
  }
  await resize(375);
  await click('.nav-cta');

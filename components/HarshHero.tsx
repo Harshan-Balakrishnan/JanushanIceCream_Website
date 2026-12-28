@@ -1,0 +1,36 @@
+"use client";
+
+import Image from "next/image";
+import { useEffect, useRef } from "react";
+import styles from "./HarshHero.module.css";
+
+export default function HarshHero() {
+  const stage = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const element = stage.current;
+    if (!element) return;
+    let active = true;
+    let cleanup: (() => void) | undefined;
+    // A local versioned renderer; no customer data is shared and no modal is used.
+    const viewer = "/brand/harsh/viewer.js";
+    import(/* webpackIgnore: true */ viewer)
+      .then(({ mountHarsh }) => {
+        if (active) cleanup = mountHarsh(element, { hero: true });
+      })
+      .catch(() => {
+        if (active) element.dataset.harshState = "fallback";
+      });
+    return () => {
+      active = false;
+      cleanup?.();
+    };
+  }, []);
+
+  return (
+    <div ref={stage} className={styles.stage} data-harsh-hero data-harsh-state="loading" aria-hidden="true">
+      <div className={styles.glow} />
+      <canvas className={styles.mascot} width={560} height={560} />
+      <Image src="/brand/mascot-peek.png" alt="" width={560} height={560} className={styles.fallback} unoptimized />
+    </div>
+  );
+}

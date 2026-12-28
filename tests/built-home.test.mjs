@@ -26,7 +26,9 @@ test("the pre-rendered homepage offers a safe collection fallback", () => {
 
 test("Harsh is part of the storefront hero and uses the original versioned 3D model", () => {
   const html = readFileSync(".next/server/app/index.html", "utf8").replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, "");
-  assert.match(html, /<iframe[^>]*src="\/brand\/harsh\/index\.html\?hero=1"/);
+  assert.match(html, /data-harsh-hero="true"[^>]*data-harsh-state="loading"/);
+  assert.match(html, /<canvas[^>]*width="560"[^>]*height="560"/);
+  assert.doesNotMatch(html, /<iframe[^>]*src="\/brand\/harsh\//);
   assert.doesNotMatch(html, /Meet Harsh|aria-haspopup="dialog"[^>]*>Meet Harsh/);
   const model = readFileSync("public/brand/harsh/Harsh.glb");
   assert.equal(model.toString("ascii", 0, 4), "glTF");
@@ -35,5 +37,5 @@ test("Harsh is part of the storefront hero and uses the original versioned 3D mo
   assert.equal(createHash("sha256").update(model).digest("hex"), "62a51f5e9b26d2a35d3913d29a7532dec9eedf103bee069dd3328309bb1e67d8");
   const gltf = JSON.parse(model.toString("utf8", 20, 20 + model.readUInt32LE(12)));
   assert.equal(gltf.animations.length, 16);
-  assert.match(readFileSync("public/brand/harsh/index.html", "utf8"), /fetch\("\.\/Harsh\.glb"\)/);
+  assert.match(readFileSync("public/brand/harsh/viewer.js", "utf8"), /new URL\("\.\/Harsh\.glb",import\.meta\.url\)/);
 });

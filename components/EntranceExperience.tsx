@@ -4,6 +4,7 @@ import Link from "next/link";
 import Image from "next/image";
 import { motion, useReducedMotion } from "framer-motion";
 import styles from "./HarshHero.module.css";
+import HarshHero from "./HarshHero";
 
 export default function EntranceExperience() {
   const reduceMotion = useReducedMotion();
@@ -13,18 +14,7 @@ export default function EntranceExperience() {
       <div className="ambient ambient-two" />
       <div className="cinema-vignette" aria-hidden="true" />
       <div className="stars" aria-hidden="true" />
-      <div className={styles.stage} aria-hidden="true">
-        <div className={styles.glow} />
-        <iframe
-          className={styles.mascot}
-          data-harsh-hero
-          src="/brand/harsh/index.html?hero=1"
-          title="Harsh, Janushan Ice Cream's 3D mascot"
-          tabIndex={-1}
-          loading="lazy"
-          referrerPolicy="no-referrer"
-        />
-      </div>
+      <HarshHero />
       <motion.div
         className="hero-copy"
         initial={reduceMotion ? false : { opacity: 0, y: 28, filter: "blur(10px)" }}
