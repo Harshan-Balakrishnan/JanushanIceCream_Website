@@ -1,8 +1,10 @@
 // Shared renderer for the mascot studio and the customer storefront.
 // Harsh.glb is the original authored model; no third-party runtime or network service.
-export function mountHarsh(container,{hero=false}={}){
+export function mountHarsh(container,{hero=false,peek=false}={}){
 const root=hero?container:document.documentElement;
-let heroStopped=false;
+let heroStopped=false, pending=false, replay=null, raf=0;
+const wave=()=>{if(replay)replay();else pending=true;};
+if(peek)root.addEventListener('jic-wave',wave);
 const canvas=container.querySelector('canvas');
 if(!canvas)throw Error('Missing Harsh canvas');
 const onLost=()=>{heroStopped=true;if(hero)root.dataset.harshState='fallback';};
@@ -147,14 +149,20 @@ function frame(now){
  p.f=mix(previous.f,p.f)
  p.state.forEach((n,i)=>{for(let k of ['rotation','translation','scale']){let a=previous.state[i][k],b=n[k],def=k==='rotation'?[0,0,0,1]:[1,1,1];if(k==="scale"&&(i===4||i===25))continue;if(a||b)n[k]=mix(a||def,b||def)}})}
  apply(p);render(0)}
- requestAnimationFrame(frame)}
+ raf=requestAnimationFrame(frame)}
 
 apply(sample(-1,0));render(0);sync()
 if(hero)root.dataset.harshState='ready';
 if(!matchMedia('(prefers-reduced-motion: reduce)').matches){
  const greeting=hero ? clips.findIndex((c,i)=>i<14 && /wave|greet|hello/i.test(c.name)) : 0;
- choose(greeting<0?0:greeting);
- if(hero)requestAnimationFrame(frame);
+ replay=()=>{
+   if(heroStopped)return;
+   cancelAnimationFrame(raf);
+   heroElapsed=0;last=performance.now();
+   choose(greeting<0?0:greeting);
+   if(hero)raf=requestAnimationFrame(frame);
+ };
+ if(!peek||pending)replay();
 }
 if(!hero)requestAnimationFrame(frame)
 }
@@ -167,5 +175,5 @@ init().catch(() => {
  container.querySelector('section').replaceChildren();
  container.querySelector('#note').textContent = '3D unavailable. Try again later.';
 });
- return ()=>{heroStopped=true;controller.abort();canvas.removeEventListener('webglcontextlost',onLost);};
+ return ()=>{heroStopped=true;controller.abort();cancelAnimationFrame(raf);root.removeEventListener('jic-wave',wave);canvas.removeEventListener('webglcontextlost',onLost);};
 }

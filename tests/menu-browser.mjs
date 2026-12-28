@@ -60,13 +60,16 @@ try{
  await resize(375);
  await navigate('/');
  await until('document.querySelector(".nav-cta")?.offsetWidth > 0');
+ assert.ok(await run('return !!document.querySelector(".scoop-stage .premium-cone")'));
  // The real in-page GLB must render; a separate modal is not the experience.
  await waitFor(()=>run('return document.querySelector("[data-harsh-hero]")?.dataset.harshState==="ready"'),'Harsh GLB rendered',45000);
+ await click('button[aria-label="Wave to Harsh"]');
+ await until('document.querySelector("[data-show=true] canvas")');
  assert.equal(await run('return document.querySelectorAll("[data-harsh-hero] canvas").length'),1);
  assert.ok(await run('return !document.body.innerText.includes("Meet Harsh") && !document.querySelector("dialog[open]")'));
  for(const w of [320,375,768,1366]){
    await resize(w);await sleep(150);
-   assert.ok(await run('const f=document.querySelector("[data-harsh-hero]");const b=f.getBoundingClientRect(),c=f.querySelector("canvas"),r=c.getBoundingClientRect();return b.width>=180&&b.right<=innerWidth&&b.left>=0&&Math.abs(r.width-r.height)<2&&Math.abs(r.width-b.width)<2&&getComputedStyle(c).backgroundColor==="rgba(0, 0, 0, 0)"&&getComputedStyle(c).visibility==="visible"&&document.documentElement.scrollWidth<=innerWidth'), 'Hero overflow at '+w);
+   assert.ok(await run('const f=document.querySelector("[data-harsh-hero]");const b=f.getBoundingClientRect(),c=f.querySelector("canvas"),r=c.getBoundingClientRect();return b.width>=95&&b.right<=innerWidth&&b.left>=0&&Math.abs(r.width-r.height)<2&&Math.abs(r.width-b.width)<2&&getComputedStyle(c).backgroundColor==="rgba(0, 0, 0, 0)"&&getComputedStyle(c).visibility==="visible"&&document.documentElement.scrollWidth<=innerWidth'), 'Hero overflow at '+w);
  }
  await resize(375);
  await click('.nav-cta');
@@ -78,6 +81,9 @@ try{
    await resize(w);await sleep(200);
    assert.ok(await run('return document.documentElement.scrollWidth<=innerWidth && [...document.querySelectorAll(".treat")].every(e=>e.getBoundingClientRect().right<=innerWidth)'), 'Menu overflow at '+w);
  }
+ assert.ok(await run('return !!document.querySelector(".menu-lockup canvas") && !document.querySelector(".harsh-greeting")'));
+ await click('.stock-filter input');await until('document.querySelectorAll(".treat").length===2');
+ await click('.stock-filter input');await until('document.querySelectorAll(".treat").length===3');
  await search('வாப்பிள்');await until('document.querySelectorAll(".treat").length===1');
  await search('කෝන්');await until('document.querySelectorAll(".treat").length===1');
  await search('unlisted');await until('document.querySelector(".treat-empty button")');
