@@ -139,3 +139,10 @@ test("private website proxy blocks public use and routes only synthetic orders a
   assert.equal(request.method,"GET");
   assert.equal((await send({...body,totalMinor:21000})).status,503);
 });
+
+import {parseFeedback} from "../lib/staging-pickup.ts";
+test("pickup feedback only accepts a bounded score and exact order reference",()=>{
+  const orderNumber="JIC-ON-261230010203-1234";
+  assert.deepEqual(parseFeedback({orderNumber,rating:4}),{orderNumber,rating:4});
+  for (const body of [{orderNumber,rating:0},{orderNumber,rating:6},{orderNumber,rating:2.5},{orderNumber,rating:"4"},{orderNumber:"bad",rating:4},{orderNumber,rating:4,comment:"extra"}]) assert.equal(parseFeedback(body),null);
+});
