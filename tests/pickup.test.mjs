@@ -41,3 +41,40 @@ test("short public feed enforces an independent 4 KB body limit", async () => {
   assert.deepEqual(await readBoundedJson(new Response(JSON.stringify(feed)),4096),feed);
   await assert.rejects(readBoundedJson(new Response("a".repeat(4097)),4096),/too large/);
 });
+
+test("Android pickup proxy preserves definite refusals and strips private fields", async t => {
+  const { POST }=await import("../app/api/pickup/route.ts");
+  const original={...process.env};
+  t.after(()=>{for(const k of ["VERCEL_ENV","JIC_PICKUP_ENABLED","JIC_PICKUP_EDGE_LIMITED"]){
+    if(original[k]===undefined) delete process.env[k]; else process.env[k]=original[k];
+  }});
+  let response;
+  const upstream=t.mock.method(globalThis,"fetch",async (url,opts)=>{
+    assert.equal(url,"https://erp.janushanicecream.lk/api/public/orders/create.php");
+    assert.equal(opts.headers["X-JIC-Channel"],"android");
+    assert.equal(opts.redirect,"error");
+    return response;
+  });
+  const send=()=>POST(new Request("https://example.invalid/api/pickup",{method:"POST",body:"{}",
+    headers:{"content-length":"2","content-type":"application/json","authorization":"Bearer test.only.fixture"}}));
+  process.env.JIC_PICKUP_ENABLED="true";
+  process.env.JIC_PICKUP_EDGE_LIMITED="true";
+  process.env.VERCEL_ENV="preview";
+  assert.equal((await send()).status,503);
+  assert.equal(upstream.mock.callCount(),0);
+  process.env.VERCEL_ENV="production";
+  for(const [status,code] of [[409,"stock_changed"],[422,"price_changed"]]){
+    response=Response.json({status:"error",code,message:"private"},{status});
+    assert.deepEqual(await (await send()).json(),{status:"error",code});
+  }
+  response=Response.json({status:"error",code:"uncertain",message:"private"},{status:409});
+  assert.deepEqual(await (await send()).json(),{status:"unconfirmed"});
+  const receipt={orderNumber:"JIC-ON-261229100000-1234",currency:"LKR",status:"pending_payment",totalMinor:23000,expiresAt:"2026-12-29T04:45:00Z"};
+  response=Response.json({status:"success",order:{...receipt,customerPhone:"private"}},{status:201});
+  assert.deepEqual(await (await send()).json(),{status:"success",order:receipt});
+  for(const patch of [{status:"unknown"},{amount:1,totalMinor:0},{expiresAt:{}},{extra:"x".repeat(17000)}]){
+    response=Response.json({status:"success",order:{...receipt,...patch}});
+    assert.equal((await send()).status,502);
+  }
+  assert.equal(upstream.mock.callCount(),8);
+});
