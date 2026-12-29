@@ -1,5 +1,6 @@
 "use client";
 
+import ErpPromotionRibbon from "@/components/ErpPromotionRibbon";
 import { createPortal } from "react-dom";
 import Image from "next/image";
 import { useEffect, useMemo, useState } from "react";
@@ -37,6 +38,10 @@ function StarTrail({children}: {children: React.ReactNode}) {
 }
 
 export default function PromotionRibbon() {
+  return process.env.NEXT_PUBLIC_JIC_ERP_PROMOTION_URL ? <ErpPromotionRibbon /> : <LegacyPromotionRibbon />;
+}
+
+function LegacyPromotionRibbon() {
   const { items } = useCatalogCollection<Promotion>("promotions", []);
   const [now, setNow] = useState<number | null>(null);
   const [activeIndex, setActiveIndex] = useState(0);
