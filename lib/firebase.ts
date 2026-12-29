@@ -23,7 +23,7 @@ let storage: FirebaseStorage | null = null;
 let appCheck: AppCheck | null = null;
 
 if (firebaseConfigured) {
-  app = getApps()[0] ?? initializeApp(config);
+  app = getApps().find(candidate=>candidate.name==="[DEFAULT]") ?? initializeApp(config);
   auth = getAuth(app);
   db = getFirestore(app);
   storage = getStorage(app);

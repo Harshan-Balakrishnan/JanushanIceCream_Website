@@ -1,6 +1,7 @@
 "use client";
 
 import HarshHero from "./HarshHero";
+import dynamic from "next/dynamic";
 import Image from "next/image";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useCatalogCollection } from "@/hooks/useCatalogCollection";
@@ -10,6 +11,7 @@ import { PickupEnquiry } from "@/components/PickupEnquiry";
 import { useShop } from "@/components/ShopProvider";
 import { defaultProducts, type Product } from "@/lib/catalog";
 
+const TestPickup = dynamic(()=>import("./TestPickup"),{ssr:false});
 const money = new Intl.NumberFormat("en-LK", { maximumFractionDigits: 2 });
 function category(p: Product) {
   if (typeof p.menuCategory === "string" && p.menuCategory.trim()) return p.menuCategory.trim();
@@ -212,6 +214,8 @@ export default function ProductUniverse({reviewBuild = false}: {reviewBuild?: bo
       </div>
     </div>
     {hostedStagingMenu && <p className="treat-review" role="status">PRIVATE STAGING · Synthetic ERP menu, no real orders or travel.</p>}
+    {hostedStagingMenu && process.env.NEXT_PUBLIC_JIC_TEST_FIREBASE_API_KEY && process.env.NEXT_PUBLIC_JIC_PICKUP_TEST === "true" &&
+      <TestPickup product={live && products.length===1?products[0]:undefined} />}
     {gallery && <p className="treat-review" role="status">Photo preview · Prices and availability are hidden until the shop menu connects.</p>}
     <div className="menu-browse">
     <div role="group" aria-label="Product categories" className="treat-tabs">

@@ -78,3 +78,64 @@ test("Android pickup proxy preserves definite refusals and strips private fields
   }
   assert.equal(upstream.mock.callCount(),8);
 });
+
+import { handleTestPickup, parseTestPickup, statusReference, testReceipt } from "../lib/staging-pickup.ts";
+test("website test pickup fixes the channel payload and requires a valid order identity",()=>{
+  const body={requestId:"ca100000-0000-4000-8000-000000000002",productId:"erp-1",quantity:1,totalMinor:23000};
+  const accepted=parseTestPickup(body);
+  assert.equal(accepted.expectedTotalMinor,23000);
+  assert.equal(accepted.customerPhone,"0000000000");
+  assert.deepEqual(accepted.items,[{productId:"erp-1",quantity:1}]);
+  for(const patch of [{customerName:"forged"},{quantity:0},{quantity:1.5},{quantity:11},{totalMinor:-1},{productId:"1"},{requestId:"fixed"}]){
+    assert.equal(parseTestPickup({...body,...patch}),null);
+  }
+  const orderNumber="JIC-ON-261229100000-1234";
+  assert.equal(statusReference({orderNumber}),orderNumber);
+  assert.equal(statusReference({orderNumber,channel:"android"}),null);
+  const order={orderNumber,currency:"LKR",totalMinor:23000,status:"preparing",pickupStage:"accepted",customerPhone:"private"};
+  const result=testReceipt({status:"success",order},23000);
+  assert.deepEqual(result,{orderNumber,totalMinor:23000,stage:"accepted",payment:"unknown",invoice:null});
+  assert.equal(testReceipt({status:"success",order},18000),null);
+  assert.equal(testReceipt({status:"success",order},23000,"JIC-ON-261229100000-1235"),null);
+  for(const patch of [{pickupStage:"collected"},{invoiceNo:"fake"},{paymentStatus:"paid"},{currency:"USD"}])
+    assert.equal(testReceipt({status:"success",order:{...order,...patch}}),null);
+});
+
+test("private website proxy blocks public use and routes only synthetic orders and owner-scoped status", async t=>{
+  const env={VERCEL_ENV:"preview",VERCEL_GIT_COMMIT_REF:"codex/pickup-and-control-room",
+    JIC_WEB_PICKUP_TEST:"true",NEXT_PUBLIC_JIC_TEST_FIREBASE_API_KEY:"test-only"};
+  const before={...process.env};
+  t.after(()=>{for(const key of Object.keys(env)){
+    if(before[key]===undefined)delete process.env[key];else process.env[key]=before[key];
+  }});
+  const orderNumber="JIC-ON-261229100000-1234";
+  const order={orderNumber,totalMinor:23000,currency:"LKR",status:"ready",privateField:"strip-me"};
+  const body={requestId:"ca100000-0000-4000-8000-000000000002",productId:"erp-1",quantity:1,totalMinor:23000};
+  const upstream=t.mock.method(globalThis,"fetch",async()=>Response.json({status:"success",order}));
+  const send=(data,headers={})=>handleTestPickup(new Request("https://preview.invalid/api/jic-staging/pickup",{
+    method:"POST",body:JSON.stringify(data),headers:{origin:"https://preview.invalid","sec-fetch-site":"same-origin",
+      "content-type":"application/json",authorization:"Bearer test.only.fixture",cookie:"private=never-forward",...headers}}));
+  Object.assign(process.env,env,{VERCEL_ENV:"production"});
+  assert.equal((await send(body)).status,404);
+  Object.assign(process.env,env,{JIC_WEB_PICKUP_TEST:"false"});
+  assert.equal((await send(body)).status,404);
+  Object.assign(process.env,env);
+  assert.equal((await send(body,{origin:"https://other.invalid"})).status,403);
+  assert.equal((await send(body,{authorization:""})).status,401);
+  assert.equal((await send({...body,customerPhone:"private"})).status,422);
+  assert.equal(upstream.mock.callCount(),0);
+  const receipt=await (await send(body)).json();
+  assert.equal(receipt.orderNumber,orderNumber);
+  assert.equal(receipt.privateField,undefined);
+  const [url,options]=upstream.mock.calls[0].arguments;
+  assert.equal(url,"https://jic-erp-pro.ethiodeploy.app/api/public/orders/create.php");
+  assert.equal(options.headers["X-JIC-Channel"],"website");
+  assert.equal(options.headers.cookie,undefined);
+  assert.equal(options.redirect,"error");
+  assert.deepEqual(JSON.parse(options.body),parseTestPickup(body));
+  assert.equal((await send({orderNumber})).status,200);
+  const [lookup,request]=upstream.mock.calls[1].arguments;
+  assert.equal(lookup,"https://jic-erp-pro.ethiodeploy.app/api/public/orders/status.php?orderNo="+orderNumber);
+  assert.equal(request.method,"GET");
+  assert.equal((await send({...body,totalMinor:21000})).status,503);
+});
