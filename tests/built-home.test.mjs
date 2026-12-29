@@ -11,6 +11,7 @@ test("the pre-rendered homepage offers a safe collection fallback", () => {
   }
   assert.match(html, /href="\/menu"/);
   assert.doesNotMatch(html, /CHOOSE YOUR CRAVING|product-universe|Choose your <em>favourite/i);
+  assert.doesNotMatch(html, /id="build"|BUILD YOUR DREAM ICE CREAM|href="#build"/i);
   const menu = readFileSync(".next/server/app/menu.html", "utf8");
   assert.match(menu, /id="menu-title"/);
   if (process.env.VERCEL_ENV !== "preview") {

@@ -25,6 +25,14 @@ export function statusReference(value:unknown) {
   return typeof id==="string" && reference.test(id) ? id : null;
 }
 
+export function parseFeedback(value:unknown) {
+  if (!value || typeof value!=="object" || Array.isArray(value) || Object.keys(value).length!==2) return null;
+  const body=value as Record<string,unknown>;
+  if (typeof body.orderNumber!=="string" || !reference.test(body.orderNumber) || typeof body.rating!=="number" ||
+      !Number.isInteger(body.rating) || body.rating<1 || body.rating>5) return null;
+  return {orderNumber:body.orderNumber,rating:body.rating};
+}
+
 export function testReceipt(value:unknown, amount?:number, expected?:string) {
   if (!value || typeof value!=="object") return null;
   const reply = value as Record<string,unknown>;
@@ -48,7 +56,11 @@ export function testReceipt(value:unknown, amount?:number, expected?:string) {
       (payment==="paid" && !["ready","collected","payment_verified"].includes(stage))) return null;
   const invoice = o.invoiceNo ?? null;
   if (invoice!==null && (payment!=="paid" || typeof invoice!=="string" || !/^[A-Za-z0-9-]{1,80}$/.test(invoice))) return null;
-  return {orderNumber:o.orderNumber,totalMinor:o.totalMinor,stage,payment,invoice};
+  const feedback=o.feedback && typeof o.feedback==="object" ? o.feedback as Record<string,unknown> : null;
+  const rating=feedback?.rating;
+  const available=stage==="collected" && payment==="paid" && invoice!==null && feedback!==null &&
+    (rating===null || typeof rating==="number" && Number.isInteger(rating) && rating>=1 && rating<=5);
+  return {orderNumber:o.orderNumber,totalMinor:o.totalMinor,stage,payment,invoice,...(available?{feedback:{rating:rating as number|null}}:{})};
 }
 
 const root="https://jic-erp-pro.ethiodeploy.app/api/public/orders/";
@@ -59,7 +71,7 @@ function fail(status:number, code="unconfirmed") {
 
 // A separate preview route keeps the native Android proxy and public website closed.
 export async function handleTestPickup(request:Request) {
-  if(process.env.VERCEL_ENV!=="preview" || process.env.VERCEL_GIT_COMMIT_REF!=="codex/pickup-and-control-room" ||
+  if(process.env.VERCEL_ENV!=="preview" || !["codex/pickup-and-control-room","codex/erp-campaign-and-builder"].includes(process.env.VERCEL_GIT_COMMIT_REF??"") ||
       process.env.JIC_WEB_PICKUP_TEST!=="true" || !process.env.NEXT_PUBLIC_JIC_TEST_FIREBASE_API_KEY) return fail(404);
   const url=new URL(request.url);
   if(url.protocol!=="https:" || request.headers.get("origin")!==url.origin || url.search ||
@@ -69,10 +81,10 @@ export async function handleTestPickup(request:Request) {
   if(request.headers.get("content-type")?.split(";")[0]!=="application/json")return fail(415);
   try {
     const body=await readBoundedJson(new Response(request.body,{headers:request.headers}),1024);
-    const order=parseTestPickup(body), lookup=statusReference(body);
-    if(!order && !lookup)return fail(422);
-    const response=await fetch(root+(lookup?"status.php?orderNo="+encodeURIComponent(lookup):"create.php"),{
-      method:lookup?"GET":"POST",body:lookup?undefined:JSON.stringify(order),
+    const order=parseTestPickup(body), lookup=statusReference(body), feedback=parseFeedback(body);
+    if(!order && !lookup && !feedback)return fail(422);
+    const response=await fetch(root+(lookup?"status.php?orderNo="+encodeURIComponent(lookup):feedback?"feedback.php":"create.php"),{
+      method:lookup?"GET":"POST",body:lookup?undefined:JSON.stringify(feedback??order),
       headers:{"X-JIC-Channel":"website",Authorization:auth,"Content-Type":"application/json"},
       redirect:"error",cache:"no-store",credentials:"omit",signal:AbortSignal.timeout(12000)
     });
@@ -83,6 +95,12 @@ export async function handleTestPickup(request:Request) {
       if(!lookup && typeof code==="string" && ((response.status===409 && code==="stock_changed") ||
           (response.status===422 && code==="price_changed")))return fail(response.status,code);
       return fail(503);
+    }
+    if(feedback){
+      const result=doc as Record<string,unknown>;
+      if(result?.status!=="success" || result.orderNumber!==feedback.orderNumber ||
+          typeof result.rating!=="number" || !Number.isInteger(result.rating) || result.rating<1 || result.rating>5)return fail(503);
+      return Response.json({orderNumber:feedback.orderNumber,rating:result.rating},{headers});
     }
     const clean=testReceipt(doc,order?.expectedTotalMinor,lookup??undefined);
     if(!clean)return fail(503);

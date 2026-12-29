@@ -5,7 +5,7 @@ const root = "https://jic-erp-pro.ethiodeploy.app/api/public/menu.php";
 function fail(status: number) { return Response.json({status:"unavailable"}, {status,headers:policy}); }
 const LIMIT = 2_100_000;
 export async function GET(request: Request) {
-  if (process.env.VERCEL_ENV !== "preview" || process.env.VERCEL_GIT_COMMIT_REF !== "codex/pickup-and-control-room") return fail(404);
+  if (process.env.VERCEL_ENV !== "preview" || !["codex/pickup-and-control-room","codex/erp-campaign-and-builder"].includes(process.env.VERCEL_GIT_COMMIT_REF??"")) return fail(404);
   const query = new URL(request.url).searchParams;
   if (query.get("channel") !== "website" || query.getAll("channel").length !== 1) return fail(400);
   const photo = query.get("photo"), key = query.get("v");

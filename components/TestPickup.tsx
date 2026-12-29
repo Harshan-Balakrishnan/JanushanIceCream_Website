@@ -58,6 +58,7 @@ export default function TestPickup({product}:{product:Product|undefined}){
   const [result,setResult]=useState<Result|null>(null);
   const [message,setMessage]=useState("");
   const [busy,setBusy]=useState(false);
+  const [rating,setRating]=useState(0);
   const lock=useRef(false);
   const totalMinor=Math.round((product?.price??0)*100)*quantity;
   const available=product && ["in-stock","low-stock"].includes(product.availability??"") && totalMinor>0;
@@ -121,18 +122,32 @@ export default function TestPickup({product}:{product:Product|undefined}){
     }catch{setMessage("Order unconfirmed. Keep the same test account and retry the saved request.");}
     finally{lock.current=false;setBusy(false);}
   }
+  async function sendFeedback(event:FormEvent<HTMLFormElement>){
+    event.preventDefault();
+    if(!user||!reference||!result?.feedback||result.feedback.rating!==null||rating<1||rating>5||lock.current)return;
+    lock.current=true;setBusy(true);setMessage("");
+    try{
+      const token=await user.getIdToken();
+      const response=await fetch("/api/jic-staging/pickup",{method:"POST",body:JSON.stringify({orderNumber:reference,rating}),
+        cache:"no-store",redirect:"error",headers:{"Content-Type":"application/json",Authorization:"Bearer "+token},signal:AbortSignal.timeout(16000)});
+      const data=await response.json();
+      if(!response.ok||data.orderNumber!==reference||!Number.isInteger(data.rating)||data.rating<1||data.rating>5)throw Error("Unconfirmed");
+      setResult(current=>current?.orderNumber===reference?{...current,feedback:{rating:data.rating as number}}:current);
+    }catch{setMessage("Feedback not confirmed. You can retry.");}
+    finally{lock.current=false;setBusy(false);}
+  }
   async function clearCompleted(){
     if(!user||!terminal||busy||!reference)return;
     try{
       await navigator.locks.request("jic-test-pickup",()=>{
         if(saved(user)?.orderNumber===reference)persist(user,null);
-        setTicket(saved(user));setMessage("");setResult(null);
+        setTicket(saved(user));setMessage("");setResult(null);setRating(0);
       });
     }catch{setMessage("Unable to clear this completed test.");}
   }
   async function logout(){
     try{await (await testAuth()).signOut();}
-    finally{setUser(null);setResult(null);setTicket(null);setMessage("");}
+    finally{setUser(null);setResult(null);setTicket(null);setMessage("");setRating(0);}
   }
   return <details className={styles.box}>
     <summary>Test a pickup at Nelukkulam</summary>
@@ -147,7 +162,12 @@ export default function TestPickup({product}:{product:Product|undefined}){
         {result && <p>{labels[result.stage]??"Staff review"} · LKR {(result.totalMinor/100).toFixed(2)}
           {result.payment!=="unknown" && " · "+result.payment}
           {result.invoice && <><br/>Receipt {result.invoice}</>}</p>}
-        {terminal && <button onClick={clearCompleted}>Close completed test</button>}
+        {result?.feedback && (result.feedback.rating!==null?<p>Thank you for your feedback.</p>:<form onSubmit={sendFeedback}>
+          <label>How was your visit? (Optional)<select value={rating} onChange={e=>setRating(Number(e.target.value))} disabled={busy} required>
+            <option value={0} disabled>Choose a rating</option>{[1,2,3,4,5].map(n=><option key={n} value={n}>{n} / 5</option>)}
+          </select></label><button disabled={busy||rating<1||rating>5}>Send feedback</button>
+        </form>)}
+        {terminal && <button disabled={busy} onClick={clearCompleted}>Close completed test</button>}
       </div>:<>
         {!ticket && available && product && <div className={styles.row}>
           <strong>{product.name}</strong>
