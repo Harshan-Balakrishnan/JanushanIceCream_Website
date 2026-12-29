@@ -1,6 +1,5 @@
 "use client";
 
-import { useRef } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { motion, useReducedMotion } from "framer-motion";
@@ -18,23 +17,9 @@ const droplets = [
 
 export default function EntranceExperience() {
   const reduceMotion = useReducedMotion();
-  const stage = useRef<HTMLDivElement>(null);
-  function turn(x = 0, y = 0) {
-    const node = stage.current;
-    if (!node || reduceMotion) return;
-    node.style.setProperty("--turn", (x * 13).toFixed(2) + "deg");
-    node.style.setProperty("--lift", (-y * 9).toFixed(2) + "deg");
-    node.style.setProperty("--highlight", (31 + x * 18).toFixed(2) + "%");
-  }
 
   return (
-    <section className={`hero cinematic-hero ${styles.entrance}`} id="home"
-      onPointerMove={event => {
-        if (reduceMotion || event.pointerType === "touch") return;
-        const bounds = event.currentTarget.getBoundingClientRect();
-        turn(2 * (event.clientX - bounds.left) / bounds.width - 1, 2 * (event.clientY - bounds.top) / bounds.height - 1);
-      }}
-      onPointerLeave={() => turn()} aria-label="Janushan Ice Cream introduction">
+    <section className={`hero cinematic-hero ${styles.entrance}`} id="home" aria-label="Janushan Ice Cream introduction">
       <div className="ambient ambient-one" />
       <div className="ambient ambient-two" />
       <div className="cinema-vignette" aria-hidden="true" />
@@ -48,7 +33,7 @@ export default function EntranceExperience() {
         transition={{ duration: 2.4, delay: 0.35, ease: "easeOut" }}
       />
 
-      <div ref={stage} className="scoop-stage" aria-hidden="true">
+      <div className="scoop-stage" aria-hidden="true">
         <div className="sugar-orbit">{Array.from({length: 14}, (_, i) =>
           <i key={i} style={{ transform: "rotateY(" + (i * 360 / 14) + "deg) translateZ(var(--radius)) rotateZ(" + (i * 67) + "deg)" }} />
         )}</div>
@@ -270,7 +255,6 @@ export default function EntranceExperience() {
         </motion.div>
         <p className="eyebrow">PREMIUM ICE CREAM · SINCE 2004</p>
         <div className={styles.title}>
-          <h1 aria-label="Janushan Ice Cream"><b className="hero-brand-initial">J</b>ANUSHAN<br /><b className="hero-brand-initial">I</b>CE<br /><b className="hero-brand-initial">C</b>REAM<br /></h1>
           <HarshHero peek />
         </div>
         <p className="tagline">A Scoop of Happiness.</p>

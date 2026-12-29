@@ -27,8 +27,8 @@ html[data-occasion] #home .button-primary,html[data-occasion] #menu .product-cat
 html[data-occasion] .brand-aura { background: radial-gradient(circle,var(--gold),transparent 64%); }
 html[data-occasion] .festival-banner { border-bottom: 1px solid var(--gold); }
 /* Tilt the assembly as one plane so the rotating waffle never punches through the scoop. */
-#home .scoop-stage { transform-style: flat; isolation:isolate; transform:perspective(980px) rotateX(var(--lift,0deg)) rotateY(var(--turn,0deg)); transition:transform .28s ease-out; filter:none; }
-#home .cream-light { position:absolute; inset:0; border-radius:inherit; background:radial-gradient(ellipse at var(--highlight,31%) 22%,#fff9,transparent 34%),linear-gradient(120deg,transparent 47%,#70310919 78%,#48180830); }
+#home .scoop-stage { transform-style: flat; isolation:isolate; transform:none; pointer-events:none; filter:none; }
+#home .cream-light { position:absolute; inset:0; border-radius:inherit; background:radial-gradient(ellipse at 31% 22%,#fff9,transparent 34%),linear-gradient(120deg,transparent 47%,#70310919 78%,#48180830); }
 #home .premium-cone { filter:drop-shadow(0 18px 20px #0b0d333d); }
 .sugar-orbit { --radius:clamp(119px,16vw,208px); transform-style:preserve-3d; position:absolute; top:43%; left:50%; pointer-events:none; animation:orbit-jic 24s linear infinite; }
 .sugar-orbit i { display:block; position:absolute; width:5px;height:15px; border-radius:6px; background:var(--gold,#ffbf51); box-shadow:inset 1px 1px 2px #fff7; }

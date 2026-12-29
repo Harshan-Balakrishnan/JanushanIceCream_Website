@@ -74,6 +74,14 @@ try{
    assert.equal(await run('return document.querySelector("#home").scrollTop'),0,'Greeting clipped by internal scroll at '+w);
    assert.ok(await run('const f=document.querySelector("[data-harsh-hero]");const b=f.getBoundingClientRect(),c=f.querySelector("canvas"),r=c.getBoundingClientRect();return b.width>=95&&b.right<=innerWidth&&b.left>=0&&Math.abs(r.width-r.height)<2&&Math.abs(r.width-b.width)<2&&getComputedStyle(c).backgroundColor==="rgba(0, 0, 0, 0)"&&getComputedStyle(c).visibility==="visible"&&document.documentElement.scrollWidth<=innerWidth'), 'Hero overflow at '+w);
  }
+ // Move from the short second word into the empty area beside it.
+ const move=async(x,y)=>command('/session/'+sid+'/actions',{actions:[{type:'pointer',id:'mouse',parameters:{pointerType:'mouse'},actions:[{type:'pointerMove',origin:'viewport',x,y,duration:0}]}]});
+ const [left,right,y]=await run('const words=[...document.querySelectorAll("#home h1 button > span")].map(el=>el.getBoundingClientRect());return [Math.round(words[1].left+15), Math.round(words[0].right-15), Math.round(words[1].top+words[1].height/2)]');
+ await move(left,y);
+ await until('document.querySelector("#home [data-show=true]")');
+ assert.ok(await run('return [...document.querySelectorAll("#home h1 b")].length===3 && [...document.querySelectorAll("#home h1 b")].every(b=>getComputedStyle(b).color==="rgb(255, 220, 121)")'));
+ await move(right,y);
+ assert.ok(await run('const hidden=document.querySelector("#home [data-show=false]");return !!hidden && getComputedStyle(hidden).opacity==="0" && [...document.querySelectorAll("#home h1 b")].every(b=>getComputedStyle(b).color!=="rgb(255, 220, 121)") && getComputedStyle(document.querySelector(".scoop-stage")).transform==="none"'), 'Title stayed active or cone moved');
  await resize(375);
  assert.ok(await run('return document.querySelector("#locations .map-badge").innerText.toLowerCase().includes("janushan ice cream company")'));
  await click('.nav-cta');
