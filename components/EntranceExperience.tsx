@@ -119,23 +119,7 @@ export default function EntranceExperience() {
     }}
   />
 
-  <motion.div
-    className="premium-scoop"
-    animate={
-      reduceMotion
-        ? undefined
-        : {
-            y: [0, -1.5, 0],
-            rotate: [0, 0.12, 0],
-          }
-    }
-    transition={{
-      duration: 6,
-      repeat: Infinity,
-      ease: "easeInOut",
-      delay: 2.15,
-    }}
-  >
+  <div className="premium-scoop">
     <span className="scoop-ridge ridge-a" />
     <span className="scoop-ridge ridge-b" />
     <span className="scoop-ridge ridge-c" />
@@ -143,7 +127,7 @@ export default function EntranceExperience() {
     <span className="scoop-rim rim-a" />
     <span className="scoop-rim rim-b" />
     <span className="scoop-rim rim-c" />
-  </motion.div>
+  </div>
 
   {/* Premium landing light */}
   <motion.span
@@ -202,32 +186,12 @@ export default function EntranceExperience() {
           transition={{ duration: 0.76, delay: 1.03, ease: "easeOut" }}
         />
 
-        <motion.div
-          className="cone premium-cone"
-          initial={reduceMotion ? false : { scaleY: 1, y: 0 }}
-          animate={
-            reduceMotion
-              ? undefined
-              : {
-                  scaleY: [1, 1, 0.95, 1.015, 1, 1.008, 1],
-                  y: [0, 0, 8, -2, 0, -2, 0],
-                  rotate: [0, 0, -0.45, 0.3, 0, -0.18, 0],
-                }
-          }
-          transition={{
-            duration: 5.8,
-            delay: 1.06,
-            times: [0, 0.1, 0.2, 0.31, 0.42, 0.68, 1],
-            repeat: Infinity,
-            repeatType: "loop",
-            ease: "easeInOut",
-          }}
-        >
+        <div className="cone premium-cone">
           <span className="cone-lip" />
           <span className="cone-shine" />
           <span className="cone-grid cone-grid-a" />
           <span className="cone-grid cone-grid-b" />
-        </motion.div>
+        </div>
 
         <motion.div
           className="gold-dust"
