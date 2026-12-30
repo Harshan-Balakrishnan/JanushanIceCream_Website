@@ -15,10 +15,11 @@ export default function ContactExperience() {
         </h2>
         <p>
           For product enquiries, shop information, availability or orders,
-          reach Janushan Ice Cream directly. Call the shop to confirm a pickup time.
+          reach Janushan Ice Cream directly. Call or message us on WhatsApp to confirm price, availability and a pickup time.
         </p>
         <div className="contact-quick-links">
           <a className="button button-primary" href={`tel:${phone}`}>Call the shop {displayPhone(phone)}</a>
+          <a className="button button-ghost" href={jicChatUrl} target="_blank" rel="noopener noreferrer">WhatsApp Janushan</a>
           <a className="button button-ghost" href="https://www.google.com/search?q=Janushan+Ice+Cream+Vavuniya" target="_blank" rel="noreferrer">Leave a Google Review ↗</a>
         </div>
       </div>

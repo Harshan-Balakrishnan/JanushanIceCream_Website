@@ -89,6 +89,12 @@ try{
  await until('document.documentElement.dataset.occasion==="pongal"');
  await until('document.querySelector(".treat img")?.naturalWidth > 0');
  await until('document.querySelector(".treat:nth-child(3) [data-fallback=true]")');
+ assert.ok(await run('return document.querySelector(".treat:nth-child(3) .treat-photo-unavailable")?.textContent==="Photo unavailable"'));
+ await click('.treat:nth-child(3)');
+ await until('document.querySelector("dialog[open] .treat-photo-unavailable")');
+ assert.ok(await run('const a=document.querySelector("dialog[open] a[href^=\\\"https://wa.me/94776015041?text=\\\"]");return !!a && decodeURIComponent(a.href).includes("Test flavour")'),'Contextual WhatsApp enquiry on unavailable product');
+ await click('.treat-close');
+ await until('!document.querySelector("dialog[open]")');
  for(const w of [320,375,768,1366]){
    await resize(w);await sleep(200);
    assert.ok(await run('return document.documentElement.scrollWidth<=innerWidth && [...document.querySelectorAll(".treat")].every(e=>e.getBoundingClientRect().right<=innerWidth)'), 'Menu overflow at '+w);

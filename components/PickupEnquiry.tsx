@@ -2,17 +2,19 @@
 
 import { useState } from "react";
 import { useShop } from "@/components/ShopProvider";
-import { displayPhone, enquiryUrl } from "@/lib/pickup";
+import { displayPhone, enquiryUrl, jicChatUrl, jicWhatsApp } from "@/lib/pickup";
 
 export function PickupEnquiry({ name, available, soldOut }: {
   name: string; available: boolean; soldOut: boolean;
 }) {
-  const { phone, whatsapp, notice, restricted } = useShop();
+  const { phone, notice, restricted } = useShop();
   const [quantity, setQuantity] = useState(1);
-  const link = available && !restricted && !soldOut ? enquiryUrl(whatsapp, name, quantity) : null;
+  const canChooseQuantity = available && !restricted && !soldOut;
+  // Contact is not checkout. Keep the approved WhatsApp destination even when stock is unknown.
+  const link = enquiryUrl(jicWhatsApp, name, canChooseQuantity ? quantity : 1) ?? jicChatUrl;
   return (
     <div className="pickup-enquiry">
-      {link && (
+      {canChooseQuantity && (
         <div className="pickup-quantity" role="group" aria-label="Enquiry quantity">
           <span>Quantity</span>
           <button type="button" aria-label="Decrease quantity" disabled={quantity === 1}
@@ -23,14 +25,13 @@ export function PickupEnquiry({ name, available, soldOut }: {
         </div>
       )}
       <div className="modal-actions">
-        {link && <a className="button button-primary" href={link} target="_blank" rel="noopener noreferrer">Ask on WhatsApp ↗</a>}
-        <a className={link ? "button button-ghost" : "button button-primary"} href={`tel:${phone}`}>Call {displayPhone(phone)}</a>
+        <a className="button button-primary" href={link} target="_blank" rel="noopener noreferrer">Ask on WhatsApp ↗</a>
+        <a className="button button-ghost" href={`tel:${phone}`}>Call {displayPhone(phone)}</a>
       </div>
       <small className="modal-order-note">
-        {soldOut ? "Sold out. Call to ask when it will be back." :
-          notice?.state === "paused" ? "Shop pickup is paused. Call about an existing collection." :
-          link ? "Review the draft in WhatsApp before sending. The shop will confirm availability, price and collection time." :
-          "Call the shop to confirm availability, price and a collection time."}
+        {soldOut ? "Sold out. Contact the shop to ask when it will be back." :
+          notice?.state === "paused" ? "Shop pickup is paused. Contact JIC about an existing collection." :
+          "Review the draft in WhatsApp before sending. The shop confirms availability, price and collection time."}
       </small>
     </div>
   );

@@ -40,6 +40,7 @@ function ProductPhoto({ product, large = false }: { product: Product; large?: bo
       sizes={large ? "(max-width: 660px) 90vw, 440px" : "(max-width: 700px) 45vw, (max-width: 1200px) 32vw, 310px"}
       unoptimized={!fallback && (/^https?:/i.test(src) || src.startsWith("/api/jic-staging/"))}
       onError={() => { if (!fallback) setFailed(src); }} />
+    {fallback && <span className="treat-photo-unavailable">Photo unavailable</span>}
   </span>;
 }
 
@@ -110,7 +111,7 @@ function Details({product, live, onClose, saved, toggle, temporary}: {
           {live && firstPrice.current !== product.price && <p>The price changed while you were looking. The latest price is shown.</p>}
         </div>
         {typeof product.blurb === "string" && <p>{product.blurb}</p>}
-        {live && !hostedStagingMenu && <PickupEnquiry name={product.name} available={availability === "in-stock" || availability === "low-stock"}
+        {!hostedStagingMenu && <PickupEnquiry name={product.name} available={availability === "in-stock" || availability === "low-stock"}
           soldOut={availability === "sold-out"} />}
       </div>
     </div>

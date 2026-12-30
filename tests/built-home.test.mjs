@@ -20,6 +20,9 @@ test("the pre-rendered homepage offers a safe collection fallback", () => {
   assert.match(html, /Check before you visit/);
   assert.match(html, /href="tel:\+94776015041"/);
   assert.match(html, /href="https:\/\/wa\.me\/94776015041"/);
+  assert.match(html, /WhatsApp Janushan/);
+  assert.match(html, /WhatsApp Us/);
+  assert.doesNotMatch(html, /PRIVATE STAGING|Test pickup|Place test order/i);
   // Generic chat is available offline. Product-specific drafts require a verified live product.
   assert.doesNotMatch(html, /href="https:\/\/wa\.me\/[^"]*\?text=|owner_dashboard\.php|Open and serving/);
 });
