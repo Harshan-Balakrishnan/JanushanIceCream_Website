@@ -51,7 +51,7 @@ export function nativePickupHistory(value:unknown){
   return {status:"success",orders,nextBefore:next};
 }
 /** Only an explicitly approved production gateway can reach fixed ERP operations. */
-export async function nativePickupTransport(request:Request,action:"status"|"feedback"|"history"){
+export async function nativePickupTransport(request:Request,action:"status"|"feedback"|"history"|"recover"){
   if(process.env.VERCEL_ENV!=="production"||process.env.JIC_PICKUP_ENABLED!=="true"||
      process.env.JIC_PICKUP_EDGE_LIMITED!=="true"||process.env.JIC_PICKUP_TRACKING_ENABLED!=="true")return fail(503);
   if(request.headers.has("origin")||request.headers.has("cookie"))return fail(403);
@@ -60,12 +60,17 @@ export async function nativePickupTransport(request:Request,action:"status"|"fee
   const url=new URL(request.url);
   let reference="";
   let historyQuery="";
+  let recoveryId="";
   let body:ReturnType<typeof nativeFeedbackBody>=null;
   try{
     if(action==="history"){
       const values=url.searchParams.getAll("before");
       if(request.method!=="GET"||values.length>1||Array.from(url.searchParams.keys()).length!==values.length||(values.length===1&&!ref.test(values[0])))return fail(422);
       if(values.length)historyQuery="?before="+encodeURIComponent(values[0]);
+    }else if(action==="recover"){
+      const values=url.searchParams.getAll("requestId");
+      if(request.method!=="GET"||values.length!==1||Array.from(url.searchParams.keys()).length!==1||!/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/.test(values[0]))return fail(422);
+      recoveryId=values[0];
     }else if(action==="status"){
       const values=url.searchParams.getAll("orderNo");
       if(request.method!=="GET"||values.length!==1||Array.from(url.searchParams.keys()).length!==1||!ref.test(values[0]))return fail(422);
@@ -76,7 +81,7 @@ export async function nativePickupTransport(request:Request,action:"status"|"fee
       if(!body)return fail(422);
       reference=body.orderNumber;
     }
-    const response=await fetch(upstream+(action==="history"?"history.php"+historyQuery:action==="status"?"status.php?orderNo="+encodeURIComponent(reference):"feedback.php"),{
+    const response=await fetch(upstream+(action==="history"?"history.php"+historyQuery:action==="recover"?"recover.php?requestId="+encodeURIComponent(recoveryId):action==="status"?"status.php?orderNo="+encodeURIComponent(reference):"feedback.php"),{
       method:action==="feedback"?"POST":"GET",body:body?JSON.stringify(body):undefined,
       headers:{Authorization:auth,"X-JIC-Channel":"android","Content-Type":"application/json"},
       redirect:"error",credentials:"omit",cache:"no-store",signal:AbortSignal.timeout(12000)
@@ -88,8 +93,10 @@ export async function nativePickupTransport(request:Request,action:"status"|"fee
       const clean=nativePickupHistory(value);
       return clean?Response.json(clean,{headers}):fail(502);
     }
-    if(action==="status"){
-      const clean=nativePickupStatus(value,reference);
+    if(action==="status"||action==="recover"){
+      const recovered=record(record(value)?.order)?.orderNumber;
+      const expected=action==="recover"&&typeof recovered==="string"?recovered:reference;
+      const clean=nativePickupStatus(value,expected);
       return clean?Response.json(clean,{headers}):fail(502);
     }
     const result=record(value);
