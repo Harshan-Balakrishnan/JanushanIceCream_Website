@@ -43,7 +43,7 @@ export default function FindJanushan() {
         <p>
           {live
             ? "Locations are managed live from the JIC Control Room."
-            : "JIC is at Nelukkulam, Vavuniya. Call us to confirm availability before you visit."}
+            : "JIC is at Nelukkulam, Vavuniya. Call or WhatsApp us to confirm availability before you visit."}
         </p>
       </div>
 
@@ -65,6 +65,7 @@ export default function FindJanushan() {
             <a className="button button-ghost" href={`tel:${tel}`}>
               Call Us
             </a>
+            <a className="button button-ghost" href="https://wa.me/94776015041" target="_blank" rel="noopener noreferrer">WhatsApp Us</a>
           </div>
 
           <div className="location-contact-grid">

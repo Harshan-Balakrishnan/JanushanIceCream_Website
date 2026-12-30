@@ -9,10 +9,11 @@ export default function ContactExperience() {
         </h2>
         <p>
           For product enquiries, shop information, availability or orders,
-          reach Janushan Ice Cream directly. For the fastest response, call our order line.
+          reach Janushan Ice Cream directly. Call or message us on WhatsApp to confirm your order.
         </p>
         <div className="contact-quick-links">
           <a className="button button-primary" href="tel:+94776015041">Call to order +94 77 601 5041</a>
+          <a className="button button-ghost" href="https://wa.me/94776015041" target="_blank" rel="noopener noreferrer">WhatsApp Janushan</a>
           <a className="button button-ghost" href="https://www.google.com/search?q=Janushan+Ice+Cream+Vavuniya" target="_blank" rel="noreferrer">Leave a Google Review ↗</a>
         </div>
       </div>
