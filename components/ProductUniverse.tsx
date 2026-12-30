@@ -332,8 +332,8 @@ export default function ProductUniverse() {
                 <div className="modal-price">Rs. {formatter.format(selected.price)}/-</div>
                 <span className={`product-stock product-stock-modal is-${selectedAvailability}`}>{stockLabel(selectedAvailability)}</span>
                 <p>{selected.blurb}</p>
-                <div className="modal-actions"><a className="button button-primary" href="tel:+94776015041">{selectedSoldOut ? "Call to check availability" : "Call to order +94 77 601 5041"}</a><a className="button button-ghost" href="#flavours" onClick={() => setSelected(null)}>Explore Flavours</a></div>
-                <small className="modal-order-note">{selectedSoldOut ? "This flavour is unavailable right now. Call us to check when it will return." : "Call +94 77 601 5041 to place an order and confirm availability."}</small>
+                <div className="modal-actions"><a className="button button-primary" href="tel:+94776015041">{selectedSoldOut ? "Call to check availability" : "Call to order +94 77 601 5041"}</a><a className="button button-ghost" href={`https://wa.me/94776015041?text=${encodeURIComponent("Hello Janushan! Could you confirm the price and availability of " + selected.name + " for pickup at Nelukkulam?")}`} target="_blank" rel="noopener noreferrer">Ask on WhatsApp</a></div>
+                <small className="modal-order-note">{selectedSoldOut ? "This product is unavailable right now. Contact us to check when it will return." : "Call or WhatsApp JIC to confirm price and availability. Orders are arranged directly with the shop."}</small>
                 <small className="modal-future">Product details can be managed from the JIC Control Room when Firebase is connected.</small>
               </div>
             </motion.div>
