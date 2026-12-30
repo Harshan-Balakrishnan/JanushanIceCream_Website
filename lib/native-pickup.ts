@@ -51,7 +51,7 @@ export function nativePickupHistory(value:unknown){
   return {status:"success",orders,nextBefore:next};
 }
 /** Only an explicitly approved production gateway can reach fixed ERP operations. */
-export async function nativePickupTransport(request:Request,action:"status"|"feedback"|"history"|"recover"){
+export async function nativePickupTransport(request:Request,action:"status"|"feedback"|"history"|"recover"|"abandon"){
   if(process.env.VERCEL_ENV!=="production"||process.env.JIC_PICKUP_ENABLED!=="true"||
      process.env.JIC_PICKUP_EDGE_LIMITED!=="true"||process.env.JIC_PICKUP_TRACKING_ENABLED!=="true")return fail(503);
   if(request.headers.has("origin")||request.headers.has("cookie"))return fail(403);
@@ -71,6 +71,11 @@ export async function nativePickupTransport(request:Request,action:"status"|"fee
       const values=url.searchParams.getAll("requestId");
       if(request.method!=="GET"||values.length!==1||Array.from(url.searchParams.keys()).length!==1||!/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/.test(values[0]))return fail(422);
       recoveryId=values[0];
+    }else if(action==="abandon"){
+      if(request.method!=="POST"||url.search||request.headers.get("content-type")?.split(";")[0].trim()!=="application/json")return fail(415);
+      const input=record(await readBoundedJson(new Response(request.body,{headers:request.headers}),1024));
+      if(!input||Object.keys(input).length!==1||typeof input.requestId!=="string"||!/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/.test(input.requestId))return fail(422);
+      recoveryId=input.requestId;
     }else if(action==="status"){
       const values=url.searchParams.getAll("orderNo");
       if(request.method!=="GET"||values.length!==1||Array.from(url.searchParams.keys()).length!==1||!ref.test(values[0]))return fail(422);
@@ -81,21 +86,24 @@ export async function nativePickupTransport(request:Request,action:"status"|"fee
       if(!body)return fail(422);
       reference=body.orderNumber;
     }
-    const response=await fetch(upstream+(action==="history"?"history.php"+historyQuery:action==="recover"?"recover.php?requestId="+encodeURIComponent(recoveryId):action==="status"?"status.php?orderNo="+encodeURIComponent(reference):"feedback.php"),{
-      method:action==="feedback"?"POST":"GET",body:body?JSON.stringify(body):undefined,
+    const response=await fetch(upstream+(action==="history"?"history.php"+historyQuery:action==="recover"?"recover.php?requestId="+encodeURIComponent(recoveryId):action==="abandon"?"abandon.php":action==="status"?"status.php?orderNo="+encodeURIComponent(reference):"feedback.php"),{
+      method:action==="feedback"||action==="abandon"?"POST":"GET",body:action==="abandon"?JSON.stringify({requestId:recoveryId}):body?JSON.stringify(body):undefined,
       headers:{Authorization:auth,"X-JIC-Channel":"android","Content-Type":"application/json"},
       redirect:"error",credentials:"omit",cache:"no-store",signal:AbortSignal.timeout(12000)
     });
-    if(!response.ok)return fail([401,403,404,422,429,503].includes(response.status)?response.status:502);
+    if(!response.ok)return fail([401,403,404,409,422,429,503].includes(response.status)?response.status:502);
     if(response.status!==200)return fail(502);
     const value=await readBoundedJson(response,16384);
     if(action==="history"){
       const clean=nativePickupHistory(value);
       return clean?Response.json(clean,{headers}):fail(502);
     }
-    if(action==="status"||action==="recover"){
+    if(action==="abandon"&&record(value)?.status==="abandoned"){
+      return record(value)?.requestId===recoveryId?Response.json({status:"abandoned",requestId:recoveryId},{headers}):fail(502);
+    }
+    if(action==="status"||action==="recover"||action==="abandon"){
       const recovered=record(record(value)?.order)?.orderNumber;
-      const expected=action==="recover"&&typeof recovered==="string"?recovered:reference;
+      const expected=(action==="recover"||action==="abandon")&&typeof recovered==="string"?recovered:reference;
       const clean=nativePickupStatus(value,expected);
       return clean?Response.json(clean,{headers}):fail(502);
     }

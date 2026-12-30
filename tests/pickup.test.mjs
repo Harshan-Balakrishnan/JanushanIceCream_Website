@@ -199,3 +199,21 @@ test("native request recovery is restricted to the fixed authenticated GET",asyn
   assert.equal(options.headers["X-JIC-Channel"],"android");
  }finally{for(const k of envKeys)if(saved[k]===undefined)delete process.env[k];else process.env[k]=saved[k];}
 });
+
+test("native request retirement accepts only the exact authenticated request ID",async(t)=>{
+ const envKeys=["VERCEL_ENV","JIC_PICKUP_ENABLED","JIC_PICKUP_EDGE_LIMITED","JIC_PICKUP_TRACKING_ENABLED"];
+ const saved=Object.fromEntries(envKeys.map(k=>[k,process.env[k]]));
+ const requestId="12345678-1234-1234-1234-123456789778";
+ const upstream=t.mock.method(globalThis,"fetch",async()=>Response.json({status:"abandoned",requestId,privateField:"hidden"}));
+ const send=(data,headers={})=>nativePickupTransport(new Request("https://example.test/api/pickup/abandon",{method:"POST",headers:{authorization:"Bearer test.only.fixture","content-type":"application/json",...headers},body:JSON.stringify(data)}),"abandon");
+ try{
+  Object.assign(process.env,{VERCEL_ENV:"production",JIC_PICKUP_ENABLED:"true",JIC_PICKUP_EDGE_LIMITED:"true",JIC_PICKUP_TRACKING_ENABLED:"true"});
+  assert.equal((await send({requestId,extra:"bad"})).status,422);
+  assert.equal((await send({requestId},{origin:"https://example.test"})).status,403);
+  assert.equal(upstream.mock.callCount(),0);
+  assert.deepEqual(await (await send({requestId})).json(),{status:"abandoned",requestId});
+  const [url,options]=upstream.mock.calls[0].arguments;
+  assert.equal(url,"https://erp.janushanicecream.lk/api/public/orders/abandon.php");
+  assert.equal(options.method,"POST");assert.deepEqual(JSON.parse(options.body),{requestId});
+ }finally{for(const k of envKeys)if(saved[k]===undefined)delete process.env[k];else process.env[k]=saved[k];}
+});
