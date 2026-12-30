@@ -2,9 +2,9 @@ import type { Product } from "./catalog";
 
 export const localCounter = process.env.NODE_ENV === "development" &&
   process.env.NEXT_PUBLIC_JIC_LOCAL_MENU === "true";
-// Only the designated Vercel review branch may show synthetic catalogue data.
-export const hostedStagingMenu = process.env.NEXT_PUBLIC_VERCEL_ENV === "preview" &&
-  ["codex/pickup-and-control-room","codex/erp-campaign-and-builder"].includes(process.env.NEXT_PUBLIC_VERCEL_GIT_COMMIT_REF??"");
+// Owner policy: website previews and production are browsing and enquiry only.
+// Keep export for legacy internal consumers; never load the synthetic shop menu in the public UI.
+export const hostedStagingMenu: boolean = false;
 export const productionMenuRequested=process.env.NEXT_PUBLIC_JIC_PRODUCTION_MENU==="true";
 export const productionMenu=productionMenuRequested && process.env.NEXT_PUBLIC_VERCEL_ENV==="production";
 export const menuOrigin = localCounter ? "http://127.0.0.1:8790" :
