@@ -34,18 +34,39 @@ export function nativeFeedbackBody(value:unknown){
   return {orderNumber:body.orderNumber,rating:body.rating};
 }
 
-/** Only an explicitly approved production gateway can reach these two fixed ERP operations. */
-export async function nativePickupTransport(request:Request,action:"status"|"feedback"){
+export function nativePickupHistory(value:unknown){
+  const doc=record(value);
+  if(doc?.status!=="success"||!Array.isArray(doc.orders)||doc.orders.length>20)return null;
+  const orders=[];
+  const seen=new Set<string>();
+  for(const item of doc.orders){
+    const raw=record(item);
+    if(typeof raw?.orderNumber!=="string")return null;
+    const parsed=nativePickupStatus({status:"success",order:raw},raw.orderNumber);
+    if(!parsed||seen.has(raw.orderNumber))return null;
+    seen.add(raw.orderNumber);orders.push(parsed.order);
+  }
+  const next=doc.nextBefore;
+  if(next!==null&&(typeof next!=="string"||orders.length!==20||next!==orders[orders.length-1].orderNumber))return null;
+  return {status:"success",orders,nextBefore:next};
+}
+/** Only an explicitly approved production gateway can reach fixed ERP operations. */
+export async function nativePickupTransport(request:Request,action:"status"|"feedback"|"history"){
   if(process.env.VERCEL_ENV!=="production"||process.env.JIC_PICKUP_ENABLED!=="true"||
      process.env.JIC_PICKUP_EDGE_LIMITED!=="true"||process.env.JIC_PICKUP_TRACKING_ENABLED!=="true")return fail(503);
   if(request.headers.has("origin")||request.headers.has("cookie"))return fail(403);
   const auth=request.headers.get("authorization")??"";
   if(auth.length>8192||!/^Bearer [\w-]+\.[\w-]+\.[\w-]+$/.test(auth))return fail(401);
   const url=new URL(request.url);
-  let reference:string;
+  let reference="";
+  let historyQuery="";
   let body:ReturnType<typeof nativeFeedbackBody>=null;
   try{
-    if(action==="status"){
+    if(action==="history"){
+      const values=url.searchParams.getAll("before");
+      if(request.method!=="GET"||values.length>1||Array.from(url.searchParams.keys()).length!==values.length||(values.length===1&&!ref.test(values[0])))return fail(422);
+      if(values.length)historyQuery="?before="+encodeURIComponent(values[0]);
+    }else if(action==="status"){
       const values=url.searchParams.getAll("orderNo");
       if(request.method!=="GET"||values.length!==1||Array.from(url.searchParams.keys()).length!==1||!ref.test(values[0]))return fail(422);
       reference=values[0];
@@ -55,14 +76,18 @@ export async function nativePickupTransport(request:Request,action:"status"|"fee
       if(!body)return fail(422);
       reference=body.orderNumber;
     }
-    const response=await fetch(upstream+(action==="status"?"status.php?orderNo="+encodeURIComponent(reference):"feedback.php"),{
-      method:action==="status"?"GET":"POST",body:body?JSON.stringify(body):undefined,
+    const response=await fetch(upstream+(action==="history"?"history.php"+historyQuery:action==="status"?"status.php?orderNo="+encodeURIComponent(reference):"feedback.php"),{
+      method:action==="feedback"?"POST":"GET",body:body?JSON.stringify(body):undefined,
       headers:{Authorization:auth,"X-JIC-Channel":"android","Content-Type":"application/json"},
       redirect:"error",credentials:"omit",cache:"no-store",signal:AbortSignal.timeout(12000)
     });
     if(!response.ok)return fail([401,403,404,422,429,503].includes(response.status)?response.status:502);
     if(response.status!==200)return fail(502);
     const value=await readBoundedJson(response,16384);
+    if(action==="history"){
+      const clean=nativePickupHistory(value);
+      return clean?Response.json(clean,{headers}):fail(502);
+    }
     if(action==="status"){
       const clean=nativePickupStatus(value,reference);
       return clean?Response.json(clean,{headers}):fail(502);
