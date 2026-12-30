@@ -146,3 +146,20 @@ test("pickup feedback only accepts a bounded score and exact order reference",()
   assert.deepEqual(parseFeedback({orderNumber,rating:4}),{orderNumber,rating:4});
   for (const body of [{orderNumber,rating:0},{orderNumber,rating:6},{orderNumber,rating:2.5},{orderNumber,rating:"4"},{orderNumber:"bad",rating:4},{orderNumber,rating:4,comment:"extra"}]) assert.equal(parseFeedback(body),null);
 });
+
+import {nativePickupStatus,nativeFeedbackBody,nativePickupTransport} from "../lib/native-pickup.ts";
+test("native tracking exposes only the validated order projection",()=>{
+ const orderNumber="JIC-ON-261230021310-1234";
+ const order={orderNumber,status:"fulfilled",currency:"LKR",totalMinor:23000,pickupStage:"collected",paymentStatus:"paid",invoiceNo:"INV-1",feedback:{rating:null},customerPhone:"private"};
+ const valid=nativePickupStatus({status:"success",order},orderNumber);
+ assert.equal(valid.order.feedback.rating,null);assert.equal("customerPhone" in valid.order,false);
+ assert.equal(nativePickupStatus({status:"success",order:{...order,pickupStage:"ready"}},orderNumber),null);
+ assert.equal(nativePickupStatus({status:"success",order},orderNumber.replace("1234","1235")),null);
+ assert.deepEqual(nativeFeedbackBody({orderNumber,rating:5}),{orderNumber,rating:5});
+ assert.equal(nativeFeedbackBody({orderNumber,rating:5,uid:"other"}),null);
+});
+test("native tracking cannot activate on a preview",async()=>{
+ const saved={...process.env};try{process.env.VERCEL_ENV="preview";process.env.JIC_PICKUP_ENABLED="true";process.env.JIC_PICKUP_EDGE_LIMITED="true";process.env.JIC_PICKUP_TRACKING_ENABLED="true";
+ assert.equal((await nativePickupTransport(new Request("https://example.test/api/pickup/status?orderNo=JIC-ON-261230021310-1234"),"status")).status,503);
+ }finally{for(const key of ["VERCEL_ENV","JIC_PICKUP_ENABLED","JIC_PICKUP_EDGE_LIMITED","JIC_PICKUP_TRACKING_ENABLED"])if(saved[key]===undefined)delete process.env[key];else process.env[key]=saved[key];}
+});
