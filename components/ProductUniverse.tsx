@@ -37,6 +37,23 @@ function menuBadgeLabel(badge?: Product["menuBadge"]) {
   }
 }
 
+function SafeMenuPhoto({product, large=false}:{product:Product;large?:boolean}) {
+  const source=typeof product.image==="string"?product.image.trim():"";
+  const accepted=/^(?:\/(?!\/)|https:\/\/)/i.test(source);
+  const [failed,setFailed]=useState("");
+  const fallback=!accepted||failed===source;
+  return <>
+    <Image src={fallback?"/brand/janushan-logo.png":source}
+      alt={fallback?"JIC logo — product photo unavailable":product.name+" from the JIC menu"}
+      fill sizes={large?"(max-width: 800px) 90vw, 48vw":"(max-width: 700px) 82vw, (max-width: 1200px) 34vw, 360px"}
+      className={large?"modal-product-image":"product-photo"}
+      style={fallback?{objectFit:"contain",padding:"18%"}:undefined}
+      unoptimized={!fallback&&source.startsWith("https://")}
+      onError={()=>{if(!fallback)setFailed(source);}} />
+    {fallback&&<span style={{position:"absolute",bottom:"8px",left:"50%",transform:"translateX(-50%)",zIndex:2,padding:"4px 10px",borderRadius:"12px",background:"#fff",color:"#00008B",fontSize:"12px",whiteSpace:"nowrap"}}>Photo unavailable</span>}
+  </>;
+}
+
 export default function ProductUniverse() {
   const { items: products, live } = useCatalogCollection<Product>("products", defaultProducts);
   const [selected, setSelected] = useState<Product | null>(null);
@@ -272,7 +289,7 @@ export default function ProductUniverse() {
                   <span className="product-index">{String(index + 1).padStart(2, "0")}</span>
                   {product.menuBadge && <span className={`product-menu-badge is-${product.menuBadge}`}>{menuBadgeLabel(product.menuBadge)}</span>}
                   <span className="product-image-shell">
-                    <Image src={product.image} alt={`${product.name} from the JIC menu`} fill sizes="(max-width: 700px) 82vw, (max-width: 1200px) 34vw, 360px" className="product-photo" unoptimized={product.image.startsWith("http")} />
+                    <SafeMenuPhoto product={product} />
                   </span>
                   <span className="product-meta">
                     <small>{product.eyebrow}</small>
@@ -308,7 +325,7 @@ export default function ProductUniverse() {
           <motion.div className="product-modal-backdrop" role="presentation" initial={reduceMotion ? { opacity: 1 } : { opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onMouseDown={(event) => { if (event.target === event.currentTarget) setSelected(null); }}>
             <motion.div ref={modalRef} className="product-modal" role="dialog" aria-modal="true" aria-labelledby="product-modal-title" initial={reduceMotion ? false : { y: 38, opacity: 0, scale: 0.96 }} animate={reduceMotion ? undefined : { y: 0, opacity: 1, scale: 1 }} exit={reduceMotion ? undefined : { y: 22, opacity: 0, scale: 0.98 }} transition={{ type: "spring", stiffness: 210, damping: 24 }} style={{ "--product-glow": selected.glow } as React.CSSProperties}>
               <button className="modal-close" type="button" onClick={() => setSelected(null)} aria-label="Close product details">×</button>
-              <div className="modal-visual"><div className="modal-halo" aria-hidden="true" /><Image src={selected.image} alt={selected.name} fill sizes="(max-width: 800px) 90vw, 48vw" className="modal-product-image" unoptimized={selected.image.startsWith("http")} /></div>
+              <div className="modal-visual"><div className="modal-halo" aria-hidden="true" /><SafeMenuPhoto product={selected} large /></div>
               <div className="modal-copy">
                 <p className="section-kicker">{selected.eyebrow}</p>
                 <h3 id="product-modal-title">{selected.name}</h3>
