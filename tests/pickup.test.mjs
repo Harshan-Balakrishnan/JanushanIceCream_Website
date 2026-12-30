@@ -175,3 +175,27 @@ test("native history validates bounded unique orders and pagination without pers
  assert.equal(nativePickupHistory({...doc,orders:[{...order,totalMinor:0}]}),null);
  assert.equal(nativePickupHistory({...doc,orders:Array(21).fill(order)}),null);
 });
+
+test("native request recovery is restricted to the fixed authenticated GET",async(t)=>{
+ const envKeys=["VERCEL_ENV","JIC_PICKUP_ENABLED","JIC_PICKUP_EDGE_LIMITED","JIC_PICKUP_TRACKING_ENABLED"];
+ const saved=Object.fromEntries(envKeys.map(k=>[k,process.env[k]]));
+ const requestId="12345678-1234-1234-1234-123456789777";
+ const orderNumber="JIC-ON-261230021310-1234";
+ const order={orderNumber,status:"pending_payment",currency:"LKR",totalMinor:23000,pickupStage:"submitted",paymentStatus:"unpaid",invoiceNo:null,customerPhone:"private"};
+ const upstream=t.mock.method(globalThis,"fetch",async()=>Response.json({status:"success",order}));
+ const send=(query=requestId,headers={})=>nativePickupTransport(new Request("https://example.test/api/pickup/recover?requestId="+query,{headers:{authorization:"Bearer test.only.fixture",...headers}}),"recover");
+ try{
+  Object.assign(process.env,{VERCEL_ENV:"production",JIC_PICKUP_ENABLED:"true",JIC_PICKUP_EDGE_LIMITED:"true",JIC_PICKUP_TRACKING_ENABLED:"true"});
+  assert.equal((await send("invalid")).status,422);
+  assert.equal((await send(requestId,{origin:"https://example.test"})).status,403);
+  assert.equal((await send(requestId,{authorization:""})).status,401);
+  assert.equal(upstream.mock.callCount(),0);
+  const result=await (await send()).json();
+  assert.equal(result.order.orderNumber,orderNumber);
+  assert.equal("customerPhone" in result.order,false);
+  const [url,options]=upstream.mock.calls[0].arguments;
+  assert.equal(url,"https://erp.janushanicecream.lk/api/public/orders/recover.php?requestId="+requestId);
+  assert.equal(options.method,"GET");
+  assert.equal(options.headers["X-JIC-Channel"],"android");
+ }finally{for(const k of envKeys)if(saved[k]===undefined)delete process.env[k];else process.env[k]=saved[k];}
+});
