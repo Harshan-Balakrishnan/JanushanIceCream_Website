@@ -1,8 +1,10 @@
 "use client";
 
+import Link from "next/link";
 import Image from "next/image";
 import { motion, useReducedMotion } from "framer-motion";
-import MascotPeek from "@/components/MascotPeek";
+import styles from "./HarshHero.module.css";
+import HarshHero from "./HarshHero";
 
 const droplets = [
   { x: -148, y: -35, s: 13, d: 0.98 },
@@ -17,7 +19,7 @@ export default function EntranceExperience() {
   const reduceMotion = useReducedMotion();
 
   return (
-    <section className="hero cinematic-hero" id="home" aria-label="Janushan Ice Cream introduction">
+    <section className={`hero cinematic-hero ${styles.entrance}`} id="home" aria-label="Janushan Ice Cream introduction">
       <div className="ambient ambient-one" />
       <div className="ambient ambient-two" />
       <div className="cinema-vignette" aria-hidden="true" />
@@ -32,6 +34,9 @@ export default function EntranceExperience() {
       />
 
       <div className="scoop-stage" aria-hidden="true">
+        <div className="sugar-orbit">{Array.from({length: 14}, (_, i) =>
+          <i key={i} style={{ transform: "rotateY(" + (i * 360 / 14) + "deg) translateZ(var(--radius)) rotateZ(" + (i * 67) + "deg)" }} />
+        )}</div>
         <motion.div
           className="scoop-shadow"
           initial={reduceMotion ? false : { opacity: 0.05, scaleX: 0.45 }}
@@ -114,31 +119,15 @@ export default function EntranceExperience() {
     }}
   />
 
-  <motion.div
-    className="premium-scoop"
-    animate={
-      reduceMotion
-        ? undefined
-        : {
-            y: [0, -1.5, 0],
-            rotate: [0, 0.12, 0],
-          }
-    }
-    transition={{
-      duration: 6,
-      repeat: Infinity,
-      ease: "easeInOut",
-      delay: 2.15,
-    }}
-  >
+  <div className="premium-scoop">
     <span className="scoop-ridge ridge-a" />
     <span className="scoop-ridge ridge-b" />
     <span className="scoop-ridge ridge-c" />
-    <span className="scoop-gloss" />
+    <span className="scoop-gloss" /><span className="cream-light" />
     <span className="scoop-rim rim-a" />
     <span className="scoop-rim rim-b" />
     <span className="scoop-rim rim-c" />
-  </motion.div>
+  </div>
 
   {/* Premium landing light */}
   <motion.span
@@ -197,32 +186,12 @@ export default function EntranceExperience() {
           transition={{ duration: 0.76, delay: 1.03, ease: "easeOut" }}
         />
 
-        <motion.div
-          className="cone premium-cone"
-          initial={reduceMotion ? false : { scaleY: 1, y: 0 }}
-          animate={
-            reduceMotion
-              ? undefined
-              : {
-                  scaleY: [1, 1, 0.95, 1.015, 1, 1.008, 1],
-                  y: [0, 0, 8, -2, 0, -2, 0],
-                  rotate: [0, 0, -0.45, 0.3, 0, -0.18, 0],
-                }
-          }
-          transition={{
-            duration: 5.8,
-            delay: 1.06,
-            times: [0, 0.1, 0.2, 0.31, 0.42, 0.68, 1],
-            repeat: Infinity,
-            repeatType: "loop",
-            ease: "easeInOut",
-          }}
-        >
+        <div className="cone premium-cone">
           <span className="cone-lip" />
           <span className="cone-shine" />
           <span className="cone-grid cone-grid-a" />
           <span className="cone-grid cone-grid-b" />
-        </motion.div>
+        </div>
 
         <motion.div
           className="gold-dust"
@@ -235,27 +204,22 @@ export default function EntranceExperience() {
       </div>
 
       <motion.div
-        className="hero-copy"
+        className={`hero-copy ${styles.copy}`}
         initial={reduceMotion ? false : { opacity: 0, y: 28, filter: "blur(10px)" }}
         animate={reduceMotion ? undefined : { opacity: 1, y: 0, filter: "blur(0px)" }}
-        transition={{ duration: 0.9, delay: 1.7, ease: "easeOut" }}
+        transition={{ duration: 0.9, delay: 0.15, ease: "easeOut" }}
       >
         <motion.div
           className="logo-shell cinematic-logo"
           initial={reduceMotion ? false : { opacity: 0, scale: 0.6, rotate: -4 }}
           animate={reduceMotion ? undefined : { opacity: 1, scale: 1, rotate: 0 }}
-          transition={{ type: "spring", stiffness: 85, damping: 12, delay: 1.48 }}
+          transition={{ type: "spring", stiffness: 85, damping: 12, delay: 0.05 }}
         >
           <Image src="/brand/janushan-logo.png" alt="Janushan Ice Cream logo" width={180} height={180} priority />
         </motion.div>
         <p className="eyebrow">PREMIUM ICE CREAM · SINCE 2004</p>
-        <div
-          className="hero-title-mascot-zone"
-          tabIndex={0}
-          aria-label="Janushan Ice Cream mascot interaction"
-        >
-          <h1 aria-label="Janushan Ice Cream"><b className="hero-brand-initial">J</b>ANUSHAN<br /><b className="hero-brand-initial">I</b>CE<br /><b className="hero-brand-initial">C</b>REAM<br /></h1>
-          <MascotPeek className="hero-title-mascot" />
+        <div className={styles.title}>
+          <HarshHero peek />
         </div>
         <p className="tagline">A Scoop of Happiness.</p>
         <div className="hero-trust-row" aria-label="Janushan Ice Cream highlights">
@@ -266,8 +230,8 @@ export default function EntranceExperience() {
           <span><b>5 signature flavours</b><small>Pick your favourite</small></span>
         </div>
         <div className="hero-actions">
-          <a className="button button-primary" href="#discover">Discover Janushan</a>
-          <a className="button button-ghost" href="#flavours">Explore Flavours</a>
+          <Link className="button button-primary" href="/menu">Explore the menu</Link>
+          <a className="button button-ghost" href="#discover">Plan a pickup</a>
         </div>
         <div className="home-social-links" aria-label="Janushan Ice Cream social links">
           <a className="home-social-link facebook" href="https://www.facebook.com/janushanicecream" target="_blank" rel="noreferrer" aria-label="Janushan Ice Cream on Facebook">
@@ -285,10 +249,10 @@ export default function EntranceExperience() {
       <motion.a
         className="scroll-cue"
         href="#discover"
-        aria-label="Scroll to discover Janushan Ice Cream"
+        aria-label="Scroll to pickup information"
         initial={reduceMotion ? false : { opacity: 0 }}
         animate={reduceMotion ? undefined : { opacity: 1 }}
-        transition={{ duration: 0.8, delay: 2.65 }}
+        transition={{ duration: 0.8, delay: 0.65 }}
       >
         <span>SCROLL TO TASTE</span>
         <i />

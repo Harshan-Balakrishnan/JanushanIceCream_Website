@@ -1,5 +1,6 @@
 "use client";
 
+import { createPortal } from "react-dom";
 import Image from "next/image";
 import { useEffect, useMemo, useState } from "react";
 import { useCatalogCollection } from "@/hooks/useCatalogCollection";
@@ -17,6 +18,22 @@ function formatPromotionDate(value?: string) {
     year: "numeric",
     timeZone: "Asia/Colombo",
   }).format(date);
+}
+
+function StarTrail({children}: {children: React.ReactNode}) {
+  const [found, setFound] = useState<string[]>([]);
+  const places = [["home","intro"],["discover","pickup"],["locations","shop map"]];
+  const missing = places.find(([id]) => !found.includes(id));
+  return <>
+    {places.map(([id,label]) => {
+      const place = document.getElementById(id);
+      if (!place || found.includes(id)) return null;
+      return createPortal(<button className="jic-find" aria-label={"Collect gold star at " + label}
+        onClick={() => setFound(all => all.includes(id) ? all : [...all,id])}>★</button>,place,id);
+    })}
+    <p role="status">{missing ? <>Find Harsh’s golden stars · {found.length}/3 · <a href={"#"+missing[0]}>Look near the {missing[1]}</a></> : "All three found! Copy your code for JIC."}</p>
+    {!missing && children}
+  </>;
 }
 
 export default function PromotionRibbon() {
@@ -50,14 +67,14 @@ export default function PromotionRibbon() {
   }, [livePromotions.length]);
 
   useEffect(() => {
-    if (livePromotions.length < 2 || paused) return;
+    if (livePromotions.length < 2 || paused || livePromotions[activeIndex]?.codeDisplay === "hunt") return;
 
     const timer = window.setInterval(() => {
       setActiveIndex((current) => (current + 1) % livePromotions.length);
     }, 7000);
 
     return () => window.clearInterval(timer);
-  }, [livePromotions.length, paused]);
+  }, [livePromotions, activeIndex, paused]);
 
   if (now === null || !livePromotions.length) return null;
 
@@ -85,6 +102,25 @@ export default function PromotionRibbon() {
     setCopied(false);
   }
 
+  const reward = (
+
+            <div className="promo-code-card" aria-label="Promotion promo code">
+              <div>
+                <small>USE PROMO CODE</small>
+                <strong>{promoCode}</strong>
+              </div>
+              <button
+                type="button"
+                className="promo-code-copy"
+                onClick={() => void copyPromoCode()}
+                aria-label={copied ? "Promo code copied" : "Copy promo code"}
+              >
+                <span aria-hidden="true">{copied ? "✓" : "⧉"}</span>
+                {copied ? "Copied" : "Copy"}
+              </button>
+            </div>
+
+  );
   return (
     <section
       className="promo-ribbon section"
@@ -108,23 +144,8 @@ export default function PromotionRibbon() {
 
           <p>{p.description}</p>
 
-          {promoCode && (
-            <div className="promo-code-card" aria-label="Promotion promo code">
-              <div>
-                <small>USE PROMO CODE</small>
-                <strong>{promoCode}</strong>
-              </div>
-              <button
-                type="button"
-                className="promo-code-copy"
-                onClick={() => void copyPromoCode()}
-                aria-label={copied ? "Promo code copied" : "Copy promo code"}
-              >
-                <span aria-hidden="true">{copied ? "✓" : "⧉"}</span>
-                {copied ? "Copied" : "Copy"}
-              </button>
-            </div>
-          )}
+          {promoCode && (p.codeDisplay === "hunt" ?
+            <StarTrail key={p.id + promoCode}>{reward}</StarTrail> : reward)}
 
           {(startLabel || endLabel) && (
             <p className="promo-validity">
@@ -139,7 +160,7 @@ export default function PromotionRibbon() {
           {p.cta && (
             <a
               className="button button-primary promo-cta"
-              href={p.ctaUrl?.trim() || "#menu"}
+              href={p.ctaUrl?.trim() || "/menu"}
             >
               {p.cta}
               <span aria-hidden="true">→</span>
@@ -198,7 +219,7 @@ export default function PromotionRibbon() {
           <Image
             className="promo-mascot"
             src="/brand/mascot-promo.png"
-            alt="JANU mascot presenting the Janushan Ice Cream promotion board"
+            alt="Harsh mascot presenting the Janushan Ice Cream promotion board"
             width={1374}
             height={1145}
           />

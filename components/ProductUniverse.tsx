@@ -1,340 +1,279 @@
 "use client";
 
+import HarshHero from "./HarshHero";
 import Image from "next/image";
-import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useCatalogCollection } from "@/hooks/useCatalogCollection";
-import { useErpPreview, erpPreviewEnabled } from "@/hooks/useErpPreview";
-import ScoopFinder from "@/components/ScoopFinder";
+import { menuOrigin, hostedStagingMenu } from "@/lib/menu";
+import { erpPreviewEnabled, useErpPreview } from "@/hooks/useErpPreview";
+import { PickupEnquiry } from "@/components/PickupEnquiry";
+import { jicChatUrl, displayPhone } from "@/lib/pickup";
+import { useShop } from "@/components/ShopProvider";
 import { defaultProducts, type Product } from "@/lib/catalog";
 
-type MenuCategory = "All" | "Cups" | "Cones" | "Specials" | "Ice Pops & Chock" | "Other";
-type MenuSort = "featured" | "price-low" | "price-high" | "name";
-
-const menuCategories: MenuCategory[] = ["All", "Cups", "Cones", "Specials", "Ice Pops & Chock", "Other"];
-
-function categoryForProduct(product: Product): Exclude<MenuCategory, "All"> {
-  const text = `${product.name} ${product.eyebrow}`.toLowerCase();
-  if (/popsicle|ice pop|ice cube|ice chock|\bchock\b/.test(text)) return "Ice Pops & Chock";
-  if (/cone|waffle boat/.test(text)) return "Cones";
+const money = new Intl.NumberFormat("en-LK", { maximumFractionDigits: 2 });
+function category(p: Product) {
+  if (typeof p.menuCategory === "string" && p.menuCategory.trim()) return p.menuCategory.trim();
+  const text = p.name.toLowerCase();
+  if (/popsicle|ice pop|ice chock|chock/.test(text)) return "Ice pops & chock";
+  if (/cone|waffle/.test(text)) return "Cones & waffles";
   if (/special|mega/.test(text)) return "Specials";
-  if (/cup|\bml\b|\blitre\b|\bliter\b|\bkg\b/.test(text)) return "Cups";
+  if (/cup|ml|litre|liter|kg/.test(text)) return "Cups & tubs";
   return "Other";
 }
-
-function stockLabel(availability?: Product["availability"]) {
-  switch (availability) {
+function stock(value: Product["availability"]) {
+  switch (value) {
+    case "in-stock": return "In stock";
     case "low-stock": return "Limited today";
     case "sold-out": return "Sold out";
-    case "in-stock": return "Listed as available";
-    default: return "Call to confirm availability";
+    default: return "Check with the shop";
   }
 }
-
-function menuBadgeLabel(badge?: Product["menuBadge"]) {
-  switch (badge) {
-    case "new": return "New";
-    case "popular": return "Popular now";
-    case "signature": return "Signature";
-    default: return "";
-  }
+function ProductPhoto({ product, large = false }: { product: Product; large?: boolean }) {
+  const [failed, setFailed] = useState("");
+  const src = typeof product.image === "string" ? product.image.trim() : "";
+  const safe = /^(?:\/(?!\/)|https:\/\/)/i.test(src) ||
+    (process.env.NODE_ENV === "development" && src.startsWith("http://127.0.0.1:8790/api/public/menu.php?"));
+  const fallback = !safe || src === failed || src === "/brand/janushan-logo.png";
+  return <span className="treat-photo" data-fallback={fallback}>
+    <Image src={fallback ? "/brand/janushan-logo.png" : src} alt="" fill
+      sizes={large ? "(max-width: 660px) 90vw, 440px" : "(max-width: 700px) 45vw, (max-width: 1200px) 32vw, 310px"}
+      unoptimized={!fallback && (/^https?:/i.test(src) || src.startsWith("/api/jic-staging/"))}
+      onError={() => { if (!fallback) setFailed(src); }} />
+    {fallback && <span className="treat-photo-unavailable">Photo unavailable</span>}
+  </span>;
 }
 
-export default function ProductUniverse() {
-  const source = useCatalogCollection<Product>("products", defaultProducts);
-  const { items: rawProducts, live, state } = useErpPreview(source.items, source.live, source.state);
-  const products = useMemo(() => rawProducts.filter((p) => typeof p.name === "string" && typeof p.eyebrow === "string" && typeof p.blurb === "string" && typeof p.image === "string" && p.image.length > 0 && Number.isFinite(p.price) && p.price >= 0), [rawProducts]);
-  const [selectedId, setSelectedId] = useState<string | null>(null);
-  const selected = products.find((p) => p.id === selectedId) ?? null;
+// One small canvas only while the pointer or keyboard focus is on a card.
+// Use the header's already loaded model, including the reduced-motion pose.
+type Gesture = "Glance" | "Happy" | "Wink" | "Point" | "Jump" | "Present";
+const browsing: Gesture[] = ["Point", "Wink", "Happy", "Present"];
+
+function ProductGreeting({gesture}: {gesture: Gesture}) {
+  const surface = useRef<HTMLCanvasElement>(null);
   useEffect(() => {
-    if (selectedId && !selected) setSelectedId(null);
-  }, [selectedId, selected]);
-  const [active, setActive] = useState(0);
-  const [category, setCategory] = useState<MenuCategory>("All");
-  const [search, setSearch] = useState("");
-  const [sort, setSort] = useState<MenuSort>("featured");
-  const reduceMotion = useReducedMotion();
-  const formatter = useMemo(() => new Intl.NumberFormat("en-LK"), []);
-  const trackRef = useRef<HTMLDivElement>(null);
-  const cardRefs = useRef<(HTMLButtonElement | null)[]>([]);
-  const activeRef = useRef(0);
-  const modalRef = useRef<HTMLDivElement>(null);
-
-  const availableCategories = useMemo(
-    () => menuCategories.filter((item) => item === "All" || products.some((product) => categoryForProduct(product) === item)),
-    [products],
-  );
-
-  const visibleProducts = useMemo(() => {
-    const term = search.trim().toLocaleLowerCase();
-    const filtered = products.filter((product) => {
-      const matchesCategory = category === "All" || categoryForProduct(product) === category;
-      const matchesSearch = !term || [product.name, product.eyebrow, product.blurb]
-        .some((value) => value.toLocaleLowerCase().includes(term));
-      return matchesCategory && matchesSearch;
-    });
-
-    if (sort === "price-low") return [...filtered].sort((a, b) => a.price - b.price || a.sortOrder - b.sortOrder);
-    if (sort === "price-high") return [...filtered].sort((a, b) => b.price - a.price || a.sortOrder - b.sortOrder);
-    if (sort === "name") return [...filtered].sort((a, b) => a.name.localeCompare(b.name));
-    // Featured sorting must respect the admin-managed featured flag, then retain the configured order.
-    return [...filtered].sort((a, b) => Number(b.featured) - Number(a.featured) || a.sortOrder - b.sortOrder);
-  }, [products, category, search, sort]);
-
-  const setActiveProduct = useCallback((index: number) => {
-    activeRef.current = index;
-    setActive(index);
-  }, []);
-
-  const goToProduct = useCallback((index: number) => {
-    if (!visibleProducts.length) return;
-    const next = (index + visibleProducts.length) % visibleProducts.length;
-    const track = trackRef.current;
-    const card = cardRefs.current[next];
-    setActiveProduct(next);
-    if (!track || !card) return;
-
-    const styles = window.getComputedStyle(track);
-    const paddingLeft = parseFloat(styles.paddingLeft) || 0;
-    const isPhone = window.matchMedia("(max-width: 650px)").matches;
-    const targetLeft = isPhone
-      ? card.offsetLeft - (track.clientWidth - card.offsetWidth) / 2
-      : card.offsetLeft - paddingLeft;
-
-    track.scrollTo({
-      left: Math.max(0, targetLeft),
-      behavior: reduceMotion ? "auto" : "smooth",
-    });
-  }, [visibleProducts.length, reduceMotion, setActiveProduct]);
-
-  useEffect(() => {
-    const track = trackRef.current;
-    if (!track) return;
-    setActiveProduct(0);
-    requestAnimationFrame(() => track.scrollTo({ left: 0, behavior: "auto" }));
-  }, [visibleProducts, setActiveProduct]);
-
-  useEffect(() => {
-    const track = trackRef.current;
-    if (!track) return;
-    let frame = 0;
-
-    const onScroll = () => {
-      cancelAnimationFrame(frame);
-      frame = requestAnimationFrame(() => {
-        const isPhone = window.matchMedia("(max-width: 650px)").matches;
-        const trackRect = track.getBoundingClientRect();
-        const styles = window.getComputedStyle(track);
-        const paddingLeft = parseFloat(styles.paddingLeft) || 0;
-        const target = isPhone ? trackRect.left + track.clientWidth / 2 : trackRect.left + paddingLeft;
-
-        let nearest = activeRef.current;
-        let distance = Number.POSITIVE_INFINITY;
-        cardRefs.current.forEach((card, index) => {
-          if (!card) return;
-          const rect = card.getBoundingClientRect();
-          const point = isPhone ? rect.left + rect.width / 2 : rect.left;
-          const nextDistance = Math.abs(point - target);
-          if (nextDistance < distance) {
-            distance = nextDistance;
-            nearest = index;
-          }
-        });
-
-        if (nearest !== activeRef.current) {
-          activeRef.current = nearest;
-          setActive(nearest);
-        }
-      });
+    const node = surface.current;
+    const source = node?.closest(".jic-list")?.querySelector("[data-harsh-hero]");
+    if (!node || !source) return;
+    const show = () => {
+      if (source.getAttribute("data-harsh-state") === "ready") {
+        source.dispatchEvent(new CustomEvent("jic-wave", { detail: { surface: node, gesture } }));
+      }
     };
+    const observer = new MutationObserver(show);
+    observer.observe(source, {attributes:true, attributeFilter:["data-harsh-state"]});
+    show();
+    return () => observer.disconnect();
+  }, [gesture]);
+  return <canvas ref={surface} width={208} height={208} aria-hidden="true" />;
+}
 
-    track.addEventListener("scroll", onScroll, { passive: true });
-    return () => {
-      cancelAnimationFrame(frame);
-      track.removeEventListener("scroll", onScroll);
-    };
-  }, [visibleProducts.length]);
-
+function Details({product, live, onClose, saved, toggle, temporary}: {
+  product: Product; live: boolean; onClose: () => void; saved: boolean; toggle: () => void; temporary: boolean;
+}) {
+  const [celebrate, setCelebrate] = useState(false);
+  const dialog = useRef<HTMLDialogElement>(null);
+  const firstPrice = useRef(product.price);
+  const availability = live ? product.availability : undefined;
   useEffect(() => {
-    if (!selected) return;
-    const previousOverflow = document.body.style.overflow;
-    const previouslyFocused = document.activeElement instanceof HTMLElement
-      ? document.activeElement
-      : null;
+    const node = dialog.current;
+    if (!node) return;
+    const original = document.body.style.overflow;
     document.body.style.overflow = "hidden";
-    modalRef.current?.querySelector<HTMLElement>(".modal-close")?.focus();
-
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key === "Escape") {
-        setSelectedId(null);
-        return;
-      }
-      if (event.key !== "Tab" || !modalRef.current) return;
-
-      const focusable = Array.from(
-        modalRef.current.querySelectorAll<HTMLElement>(
-          'a[href], button:not([disabled]), select:not([disabled]), input:not([disabled]), [tabindex]:not([tabindex="-1"])',
-        ),
-      ).filter((element) => element.getAttribute("aria-hidden") !== "true");
-
-      if (!focusable.length) {
-        event.preventDefault();
-        return;
-      }
-
-      const first = focusable[0];
-      const last = focusable[focusable.length - 1];
-      if (event.shiftKey && document.activeElement === first) {
-        event.preventDefault();
-        last.focus();
-      } else if (!event.shiftKey && document.activeElement === last) {
-        event.preventDefault();
-        first.focus();
-      }
-    };
-
-    window.addEventListener("keydown", onKey);
+    node.showModal();
     return () => {
-      document.body.style.overflow = previousOverflow;
-      window.removeEventListener("keydown", onKey);
-      previouslyFocused?.focus();
+      document.body.style.overflow = original;
+      node.close();
     };
-  }, [selected]);
-
-  const selectedAvailability = live ? selected?.availability : undefined;
-  const selectedSoldOut = selectedAvailability === "sold-out";
-
-  return (
-    <section className="product-universe section" id="menu" aria-labelledby="craving-title">
-      <div className="product-orbit-glow" aria-hidden="true" />
-      <div className="product-section-head">
-        <div>
-          <p className="section-kicker">CHOOSE YOUR CRAVING</p>
-          <h2 id="craving-title">Scroll into your <em>next favourite.</em></h2>
+  }, []);
+  return <dialog className="treat-info" ref={dialog} aria-labelledby="treat-title"
+    onCancel={onClose} onClick={event => { if (event.target === event.currentTarget) onClose(); }}>
+    <div className="treat-content">
+      <button type="button" className="treat-close" onClick={onClose} aria-label="Close product details">×</button>
+      <ProductPhoto product={product} large />
+      <div className="treat-copy">
+        <div className="detail-tools">
+          <button type="button" aria-pressed={saved} onClick={() => { setCelebrate(!saved); toggle(); }} className="save-treat">
+            <span aria-hidden="true">{saved ? "♥" : "♡"}</span> {saved ? "Saved" : "Save favourite"}
+          </button>
+          <span className="treat-guest" aria-hidden="true">
+            <ProductGreeting gesture={availability === "sold-out" ? "Glance" : celebrate ? "Jump" : "Wink"} />
+          </span>
         </div>
-        <p className="product-section-copy">Find your favourite faster. Filter the menu, search by name, or sort by price — then tap any treat for details.</p>
+        <div className="save-note" role="status">{temporary ? "Favourites last for this visit only." : "Favourites are saved on this device."}</div>
+        <small>{category(product)}</small>
+        <h2 id="treat-title">{product.name}</h2>
+        {product.nameTa && product.nameTa !== product.name && <p lang="ta">{product.nameTa}</p>}
+        {product.nameSi && product.nameSi !== product.name && <p lang="si">{product.nameSi}</p>}
+        <div role="status">
+          <strong>{live ? "Rs. " + money.format(product.price) : "Price on enquiry"}</strong>
+          <span>{stock(availability)}</span>
+          {live && firstPrice.current !== product.price && <p>The price changed while you were looking. The latest price is shown.</p>}
+        </div>
+        {typeof product.blurb === "string" && <p>{product.blurb}</p>}
+        {!hostedStagingMenu && <PickupEnquiry name={product.name} available={availability === "in-stock" || availability === "low-stock"}
+          soldOut={availability === "sold-out"} />}
       </div>
+    </div>
+  </dialog>;
+}
 
-      {erpPreviewEnabled && <p className="product-source-note" role="status">ERP catalogue preview · Confirm stock and order acceptance with Janushan. No stock is reserved from this preview.</p>}
-      <ScoopFinder products={products} live={live} onChoose={(product) => setSelectedId(product.id)} />
+// Store only product IDs. Never cache contact details, prices or stock locally.
+const favouriteKey = "jic.menu.saved.v1." + (hostedStagingMenu ? "staging" : erpPreviewEnabled ? "preview" : "shop");
+function readSaved(): string[] {
+  const ids: unknown = JSON.parse(localStorage.getItem(favouriteKey) || "[]");
+  return Array.isArray(ids) ? [...new Set(ids.filter(id => typeof id === "string"))] : [];
+}
 
-      <div className="product-menu-tools" role="group" aria-label="Product menu controls">
-        <div className="product-category-list" role="group" aria-label="Filter products by category">
-          {availableCategories.map((item) => (
-            <button
-              className={`product-category-chip ${category === item ? "is-selected" : ""}`}
-              type="button"
-              key={item}
-              aria-pressed={category === item}
-              onClick={() => setCategory(item)}
-            >
-              {item}
-              {item === "All" && <span>{products.length}</span>}
-            </button>
-          ))}
-        </div>
-        <div className="product-menu-fields">
-          <label className="product-search">
-            <span className="product-search-icon" aria-hidden="true">⌕</span>
-            <span className="sr-only">Search products</span>
-            <input
-              type="search"
-              value={search}
-              onChange={(event) => setSearch(event.target.value)}
-              placeholder="Search the menu"
-              autoComplete="off"
-            />
-            {search && <button type="button" onClick={() => setSearch("")} aria-label="Clear product search">×</button>}
-          </label>
-          <label className="product-sort">
-            <span>Sort</span>
-            <select value={sort} onChange={(event) => setSort(event.target.value as MenuSort)} aria-label="Sort products">
-              <option value="featured">Featured</option>
-              <option value="price-low">Price: low to high</option>
-              <option value="price-high">Price: high to low</option>
-              <option value="name">Name: A to Z</option>
-            </select>
-          </label>
-        </div>
+function searchText(input: string) {
+  return input.normalize("NFC").toLowerCase().trim().replace(/\s+/g, " ");
+}
+
+export default function ProductUniverse({reviewBuild = false}: {reviewBuild?: boolean}) {
+  const {phone} = useShop();
+  const source = useCatalogCollection<Product>("products", defaultProducts);
+  const {items, live, state} = useErpPreview(source.items, source.live, source.state);
+  const [filter, setFilter] = useState("");
+  const [query, setQuery] = useState("");
+  const [availableOnly, setAvailableOnly] = useState(false);
+  const [sort, setSort] = useState("featured");
+  const [greeting, setGreeting] = useState<{id:string; gesture:Gesture} | null>(null);
+  const turn = useRef(0);
+  const [saved, setSaved] = useState<string[]>([]);
+  const [savedOnly, setSavedOnly] = useState(false);
+  const [temporary, setTemporary] = useState(false);
+  useEffect(() => {
+    function sync() {
+      try { setSaved(readSaved()); } catch { setTemporary(true); }
+    }
+    sync();
+    const update = (event: StorageEvent) => { if (!event.key || event.key === favouriteKey) sync(); };
+    window.addEventListener("storage", update);
+    return () => window.removeEventListener("storage", update);
+  }, []);
+  function toggleSaved(id: string) {
+    const next = saved.includes(id) ? saved.filter(key=>key!==id) : [...saved,id];
+    setSaved(next);
+    try { localStorage.setItem(favouriteKey, JSON.stringify(next)); setTemporary(false); }
+    catch { setTemporary(true); }
+  }
+  function showAll() {
+    setQuery(""); setFilter(""); setAvailableOnly(false); setSavedOnly(false); setSort("featured");
+  }
+  function greet(p: Product) {
+    const gesture = p.availability === "sold-out" ? "Glance" : saved.includes(p.id) ? "Happy" : browsing[turn.current++ % browsing.length];
+    setGreeting({id:p.id, gesture});
+  }
+  const [selection, setSelection] = useState("");
+  // A Vercel review build may have no shop credentials. Never replace a published
+  // menu (including an empty menu) or display an illustration in an ERP session.
+  const [confirmed, setConfirmed] = useState(false);
+  useEffect(() => { if (live) setConfirmed(true); }, [live]);
+  const gallery = reviewBuild && !menuOrigin && !erpPreviewEnabled && !live && !confirmed && items.length === 0;
+  const catalogue = gallery ? defaultProducts : items;
+  const products = useMemo(() => catalogue.filter(p => p && p.active !== false &&
+    typeof p.name === "string" && p.name.trim() && Number.isFinite(p.price) && p.price >= 0), [catalogue]);
+  const categories = useMemo(() => ["", ...new Set(products.map(category))], [products]);
+  const favourites = useMemo(() => new Set(saved), [saved]);
+  const savedCount = products.filter(product=>favourites.has(product.id)).length;
+  const selected = products.find(p => p.id === selection);
+  useEffect(() => {
+    if (selection && !selected) setSelection("");
+    if (filter && !categories.includes(filter)) setFilter("");
+  }, [selection, selected, filter, categories]);
+  const visible = useMemo(() => {
+    const terms = searchText(query).split(" ").filter(Boolean);
+    return products.filter(product =>
+      (!savedOnly || favourites.has(product.id)) &&
+      (!live || !availableOnly || product.availability === "in-stock" || product.availability === "low-stock") &&
+      (!filter || category(product) === filter) && terms.every(term =>
+        [product.name, product.nameTa, product.nameSi, category(product), product.eyebrow, product.blurb]
+          .some(v => typeof v === "string" && searchText(v).includes(term)))
+    ).sort((a,b) => {
+      if (sort === "low") return a.price - b.price;
+      if (sort === "high") return b.price - a.price;
+      if (sort === "name") return a.name.localeCompare(b.name);
+      return Number(!!b.featured)-Number(!!a.featured) || (a.sortOrder||0)-(b.sortOrder||0);
+    });
+  }, [filter, products, query, sort, live, availableOnly, savedOnly, favourites]);
+  const loading = state === "loading" && !products.length;
+  return <section className="jic-list" id="menu" aria-labelledby="menu-title">
+    <div className="treat-heading">
+      <div className="menu-lockup"><div><p>NELUKKULAM · VAVUNIYA</p><h1 id="menu-title">The JIC <em>menu</em></h1></div><HarshHero /></div>
+      <div className="treat-tools">
+        <label className="treat-search">
+          <svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg>
+          <input aria-label="Search products" type="search" placeholder="Search the menu" autoComplete="off"
+            value={query} onChange={e => setQuery(e.target.value)} />
+        </label>
+        <select aria-label="Sort products" value={sort} onChange={e => setSort(e.target.value)}>
+          <option value="featured">Featured</option>
+          {live && <><option value="low">Lowest price</option><option value="high">Highest price</option></>}
+          <option value="name">Name A–Z</option>
+        </select>
       </div>
-
-      <p className="product-results-count" aria-live="polite">
-        {visibleProducts.length === 1 ? "1 treat" : `${visibleProducts.length} treats`} {category !== "All" ? `in ${category}` : "on the menu"}
-      </p>
-
-      {visibleProducts.length > 0 ? (
-        <>
-          <div className="product-track-wrap">
-            <button className="product-arrow product-arrow-prev" type="button" onClick={() => goToProduct(activeRef.current - 1)} aria-label="Previous product" disabled={visibleProducts.length < 2}><span aria-hidden="true">‹</span></button>
-            <div ref={trackRef} className="product-track" role="group" aria-label="JIC products">
-              {visibleProducts.map((product, index) => (
-                <motion.button
-                  type="button"
-                  className={`product-card ${active === index ? "is-active" : ""}`}
-                  key={product.id}
-                  onFocus={() => setActiveProduct(index)}
-                  onMouseEnter={() => setActiveProduct(index)}
-                  onClick={() => { setActiveProduct(index); setSelectedId(product.id); }}
-                  whileHover={reduceMotion ? undefined : { y: -8, rotateX: 1.5, rotateY: index % 2 ? -1.5 : 1.5 }}
-                  whileTap={reduceMotion ? undefined : { scale: 0.988 }}
-                  transition={{ type: "spring", stiffness: 250, damping: 24 }}
-                  ref={(node) => { cardRefs.current[index] = node; }}
-                  style={{ "--product-glow": product.glow } as React.CSSProperties}
-                >
-                  <span className="product-index">{String(index + 1).padStart(2, "0")}</span>
-                  {product.menuBadge && <span className={`product-menu-badge is-${product.menuBadge}`}>{menuBadgeLabel(product.menuBadge)}</span>}
-                  <span className="product-image-shell">
-                    <Image src={product.image} alt={`${product.name} from the JIC menu`} fill sizes="(max-width: 700px) 82vw, (max-width: 1200px) 34vw, 360px" className="product-photo" unoptimized={product.image.startsWith("http")} />
-                  </span>
-                  <span className="product-meta">
-                    <small>{product.eyebrow}</small>
-                    <strong>{product.name}</strong>
-                    <span className="product-price">{live ? `Rs. ${formatter.format(product.price)}/-` : "Price on enquiry"}</span>
-                    <span className={`product-stock is-${live ? product.availability ?? "unknown" : "unknown"}`}>{stockLabel(live ? product.availability : undefined)}</span>
-                  </span>
-                  <span className="product-open">Explore <i aria-hidden="true">↗</i></span>
-                </motion.button>
-              ))}
-            </div>
-            <button className="product-arrow product-arrow-next" type="button" onClick={() => goToProduct(activeRef.current + 1)} aria-label="Next product" disabled={visibleProducts.length < 2}><span aria-hidden="true">›</span></button>
-          </div>
-
-          <div className="product-progress" aria-hidden="true">
-            <span>{String(Math.min(active + 1, visibleProducts.length)).padStart(2, "0")}</span>
-            <div><i style={{ width: `${((Math.min(active + 1, visibleProducts.length)) / visibleProducts.length) * 100}%` }} /></div>
-            <span>{String(visibleProducts.length).padStart(2, "0")}</span>
-          </div>
-        </>
-      ) : (
-        <div className="product-empty-state">
-          <span aria-hidden="true">🍦</span>
-          <h3>{state === "loading" ? "Loading the menu" : !live ? "Menu temporarily unavailable" : "No treats found"}</h3>
-          <p>{live ? "Try another search or choose a different category." : "Please contact Janushan to confirm the current menu and prices."}</p>
-          <button className="button button-primary" type="button" onClick={() => { setSearch(""); setCategory("All"); setSort("featured"); }}>Show all products</button>
-        </div>
-      )}
-      <p className="product-source-note">{live ? "Current JIC catalogue. Confirm actual stock and orders by phone." : "Current prices and availability cannot be verified."}</p>
-
-      <AnimatePresence>
-        {selected && (
-          <motion.div className="product-modal-backdrop" role="presentation" initial={reduceMotion ? { opacity: 1 } : { opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onMouseDown={(event) => { if (event.target === event.currentTarget) setSelectedId(null); }}>
-            <motion.div ref={modalRef} className="product-modal" role="dialog" aria-modal="true" aria-labelledby="product-modal-title" initial={reduceMotion ? false : { y: 38, opacity: 0, scale: 0.96 }} animate={reduceMotion ? undefined : { y: 0, opacity: 1, scale: 1 }} exit={reduceMotion ? undefined : { y: 22, opacity: 0, scale: 0.98 }} transition={{ type: "spring", stiffness: 210, damping: 24 }} style={{ "--product-glow": selected.glow } as React.CSSProperties}>
-              <button className="modal-close" type="button" onClick={() => setSelectedId(null)} aria-label="Close product details">×</button>
-              <div className="modal-visual"><div className="modal-halo" aria-hidden="true" /><Image src={selected.image} alt={selected.name} fill sizes="(max-width: 800px) 90vw, 48vw" className="modal-product-image" unoptimized={selected.image.startsWith("http")} /></div>
-              <div className="modal-copy">
-                <p className="section-kicker">{selected.eyebrow}</p>
-                <h3 id="product-modal-title">{selected.name}</h3>
-                <div className="modal-price">{live ? `Rs. ${formatter.format(selected.price)}/-` : "Price on enquiry"}</div>
-                <span className={`product-stock product-stock-modal is-${selectedAvailability ?? "unknown"}`}>{stockLabel(selectedAvailability)}</span>
-                <p>{selected.blurb}</p>
-                <div className="modal-actions"><a className="button button-primary" href="tel:+94776015041">{selectedSoldOut || !live ? "Call to check availability" : "Call to confirm order +94 77 601 5041"}</a><a className="button button-ghost" href="#flavours" onClick={() => setSelectedId(null)}>Explore Flavours</a></div>
-                <small className="modal-order-note">{selectedSoldOut ? "This flavour is unavailable right now. Call us to check when it will return." : "Call +94 77 601 5041 to place an order and confirm availability."}</small>
-                <small className="modal-future">Product details can be managed from the JIC Control Room when Firebase is connected.</small>
-              </div>
-            </motion.div>
-          </motion.div>
-        )}
-      </AnimatePresence>
-    </section>
-  );
+    </div>
+    <div className="modal-actions" aria-label="Contact the shop">
+      <a className="button button-primary" href={jicChatUrl} target="_blank" rel="noopener noreferrer">WhatsApp JIC ↗</a>
+      <a className="button button-ghost" href={"tel:"+phone}>Call {displayPhone(phone)}</a>
+    </div>
+    {gallery && <p className="treat-review" role="status">Explore our treats. Contact JIC to confirm current prices and availability.</p>}
+    <div className="menu-browse">
+    <div role="group" aria-label="Product categories" className="treat-tabs">
+      {categories.map(c => <button key={c} type="button" aria-pressed={filter === c} onClick={() => setFilter(c)}>{c || "All treats"}</button>)}
+    </div>
+    <div className="menu-results">
+    {(savedCount > 0 || savedOnly) && <button type="button" className="saved-filter" aria-pressed={savedOnly}
+      onClick={()=>setSavedOnly(!savedOnly)}><span aria-hidden="true">♥</span> Favourites ({savedCount})</button>}
+    {visible.length>0 && (filter || query || availableOnly || savedOnly || sort!=="featured") &&
+      <button className="clear-menu" type="button" onClick={showAll}>Reset</button>}
+    <p className="treat-count" role="status">{loading ? "Loading the menu…" : products.length ?
+      visible.length+" of "+products.length+(products.length===1?" treat":" treats") : live ? "No treats published yet" : "Menu temporarily unavailable"}</p>
+    {live && products.length > 0 && <label className="stock-filter"><input type="checkbox" checked={availableOnly} onChange={event=>setAvailableOnly(event.target.checked)} /> In stock only</label>}
+    </div>
+    </div>
+    {visible.length > 0 ? <div className="treat-grid" data-results={visible.length}>
+      {visible.map(p => <button type="button" className="treat"
+        onPointerEnter={e=>{ if(e.pointerType !== "touch") greet(p); }}
+        onPointerLeave={()=>setGreeting(current=>current?.id===p.id ? null : current)}
+        onFocus={event=>{ if(event.currentTarget.matches(":focus-visible")) greet(p); }}
+        onBlur={()=>setGreeting(current=>current?.id===p.id ? null : current)}
+        onPointerMove={event=>{
+          if(event.pointerType!=="mouse" || visible.length === 1)return;
+          const card=event.currentTarget, box=card.getBoundingClientRect();
+          card.style.setProperty("--yaw", ((event.clientX-box.left)/box.width*10-5)+"deg");
+          card.style.setProperty("--pitch", (5-(event.clientY-box.top)/box.height*10)+"deg");
+        }} key={p.id} aria-haspopup="dialog" onClick={()=>{setGreeting(null);setSelection(p.id);}}>
+        <ProductPhoto product={p} large={visible.length === 1} />
+        <span className="treat-meta">
+          <span className="treat-label">
+            <small>{favourites.has(p.id) && <span className="saved-heart" aria-label="Saved">♥ </span>}{category(p)}</small>
+            <span className="treat-guest" aria-hidden="true">
+              {!selection && greeting?.id===p.id && <ProductGreeting gesture={greeting.gesture} />}
+            </span>
+          </span>
+          <strong>{p.name}</strong>
+          {visible.length === 1 && <>
+            {p.nameTa && p.nameTa !== p.name && <span lang="ta">{p.nameTa}</span>}
+            {p.nameSi && p.nameSi !== p.name && <span lang="si">{p.nameSi}</span>}
+          </>}
+          <span className="treat-price">{live ? "Rs. "+money.format(p.price) : "Price on enquiry"}</span>
+          {!gallery && <span className="treat-status" data-stock={live ? p.availability : undefined}>{stock(live ? p.availability : undefined)}</span>}
+          {visible.length === 1 && <span className="treat-view">View details <span aria-hidden="true">→</span></span>}
+        </span>
+        <span className="treat-more" aria-hidden="true">↗</span>
+      </button>)}
+    </div> : loading ? <div className="treat-grid" aria-hidden="true">{[1,2,3,4].map(i=><div key={i} className="treat-placeholder"/>)}</div> :
+      <div className="treat-empty">{products.length ? <>
+        <p>{savedOnly && !savedCount ? "Open a product and tap Save favourite to keep it here." : "Try a different name or clear your filters."}</p>
+        <button type="button" onClick={showAll}>Show all products</button>
+      </> : <>
+        <p>{live ? "Call the shop to ask what’s available today." : "We couldn’t confirm the latest menu. Please try again or call the shop."}</p>
+        {!live && <button type="button" onClick={()=>window.location.reload()}>Try again</button>}
+        {!hostedStagingMenu && <a href={"tel:"+phone}>Call the shop</a>}
+      </>}</div>}
+    {visible.length>0 && !hostedStagingMenu && <p className="treat-foot">Collect at Nelukkulam. Please confirm your order with the shop before you travel.</p>}
+    {selected && <Details key={selected.id} product={selected} live={live} saved={favourites.has(selected.id)}
+      temporary={temporary} toggle={()=>toggleSaved(selected.id)} onClose={()=>setSelection("")} />}
+  </section>;
 }

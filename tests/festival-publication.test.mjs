@@ -17,3 +17,9 @@ test("staging URL requires HTTPS and no credentials or fragment", () => {
   assert.equal(previewFestivalUrl("https://erp.example/api/festival.php"), "https://erp.example/api/festival.php");
   for (const bad of ["http://example.com", "https://user:pass@example.com", "https://example.com/#x", "garbage"]) assert.equal(previewFestivalUrl(bad), null);
 });
+
+test("all four additional Harsh schedules can be read from an ERP preview", () => {
+  for (const theme of ["independence", "ramadan", "eid", "valentine"]) {
+    assert.equal(parseFestivalSnapshot({...good,theme},now)?.theme,theme);
+  }
+});

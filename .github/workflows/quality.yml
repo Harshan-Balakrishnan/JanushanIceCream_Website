@@ -24,6 +24,10 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
+      - run: npm audit --audit-level=high
       - run: node --test contracts/catalogue-v1.test.cjs contracts/publication-v1.test.cjs
-      - run: node --experimental-strip-types --test tests/promotion-window.test.mjs tests/scoop-match.test.mjs tests/bounded-json.test.mjs tests/festival-theme.test.mjs tests/festival-publication.test.mjs
+      - run: node --experimental-strip-types --test tests/promotion-window.test.mjs tests/scoop-match.test.mjs tests/bounded-json.test.mjs tests/festival-theme.test.mjs tests/festival-publication.test.mjs tests/pickup.test.mjs
       - run: npm run check
+      - run: node --test tests/built-home.test.mjs
+      - run: node tests/menu-browser.mjs
+        timeout-minutes: 5

@@ -1,5 +1,5 @@
 export type PublishedFestival = { theme: string | null; expiresAt: number };
-const allowed = new Set(["pongal", "newyear", "deepavali", "vesak", "halloween", "christmas"]);
+const allowed = new Set(["pongal", "newyear", "deepavali", "vesak", "halloween", "christmas", "independence", "ramadan", "eid", "valentine"]);
 const timestamp = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$/;
 
 /** Reject unknown, stale, implausible or oversized-lifetime publications. */
