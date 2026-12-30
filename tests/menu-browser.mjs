@@ -54,6 +54,10 @@ const navigate=path=>command('/session/'+sid+'/url',{url:site+path});
 const search=value=>run('const input=document.querySelector(".treat-search input"); Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,"value").set.call(input,'+JSON.stringify(value)+');input.dispatchEvent(new Event("input",{bubbles:true}))');
 try{
  await waitFor(()=>fetch(site+'/menu').then(r=>r.ok).catch(()=>false),'Next.js',70000);
+ const manifestResponse=await fetch(site+'/manifest.webmanifest');
+ assert.equal(manifestResponse.status,200,'Manifest resolves without conflicting routes');
+ const manifest=await manifestResponse.json();
+ assert.equal(manifest.name,'Janushan Ice Cream');assert.equal(manifest.lang,'en-LK');
  const session=await command('/session',{capabilities:{alwaysMatch:{browserName:'chrome','goog:chromeOptions':{args:['--headless','--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--disable-background-networking','--no-first-run']}}}});
  sid=session.sessionId;
  const resize=width=>command('/session/'+sid+'/goog/cdp/execute',{cmd:'Emulation.setDeviceMetricsOverride',params:{width,height:850,deviceScaleFactor:1,mobile:width<600}});
@@ -131,7 +135,7 @@ try{
  version=1;await run('window.dispatchEvent(new Event("online"))');
  await until('document.querySelector("dialog[open]")?.textContent.includes("225")');
  await until('document.querySelector("dialog[open]")?.textContent.includes("Sold out")');
- assert.ok(await run('return document.querySelector("dialog img").src.includes("ffff")&&!document.querySelector("dialog a[href*=\'wa.me\']")'));
+ assert.ok(await run('const a=[...document.querySelectorAll("dialog a")].find(e=>e.href.startsWith("https://wa.me/94776015041?text="));return document.querySelector("dialog img").src.includes("ffff") && !!a && decodeURIComponent(a.href).includes("Waffle cone") && !document.querySelector("dialog .pickup-quantity")'),'Sold-out product keeps an enquiry, not an order quantity');
  await until('document.querySelector("[data-harsh-hero]").dataset.gesture==="Glance"');
  await click('.treat-close');await until('!document.querySelector("dialog")');
  await click('.saved-filter');
