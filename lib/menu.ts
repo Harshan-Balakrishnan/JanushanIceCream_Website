@@ -2,9 +2,8 @@ import type { Product } from "./catalog";
 
 export const localCounter = process.env.NODE_ENV === "development" &&
   process.env.NEXT_PUBLIC_JIC_LOCAL_MENU === "true";
-// Only the designated Vercel review branch may show synthetic catalogue data.
-export const hostedStagingMenu = process.env.NEXT_PUBLIC_VERCEL_ENV === "preview" &&
-  process.env.NEXT_PUBLIC_VERCEL_GIT_COMMIT_REF === "codex/pickup-and-control-room";
+// Website previews and production are catalogue/contact only.
+export const hostedStagingMenu: boolean = false;
 export const menuOrigin = localCounter ? "http://127.0.0.1:8790" :
   hostedStagingMenu ? "/api/jic-staging" : null;
 

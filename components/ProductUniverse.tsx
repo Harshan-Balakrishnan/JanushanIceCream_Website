@@ -1,17 +1,16 @@
 "use client";
 
 import HarshHero from "./HarshHero";
-import dynamic from "next/dynamic";
 import Image from "next/image";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useCatalogCollection } from "@/hooks/useCatalogCollection";
 import { menuOrigin, hostedStagingMenu } from "@/lib/menu";
 import { erpPreviewEnabled, useErpPreview } from "@/hooks/useErpPreview";
 import { PickupEnquiry } from "@/components/PickupEnquiry";
+import { jicChatUrl, displayPhone } from "@/lib/pickup";
 import { useShop } from "@/components/ShopProvider";
 import { defaultProducts, type Product } from "@/lib/catalog";
 
-const TestPickup = dynamic(()=>import("./TestPickup"),{ssr:false});
 const money = new Intl.NumberFormat("en-LK", { maximumFractionDigits: 2 });
 function category(p: Product) {
   if (typeof p.menuCategory === "string" && p.menuCategory.trim()) return p.menuCategory.trim();
@@ -41,6 +40,7 @@ function ProductPhoto({ product, large = false }: { product: Product; large?: bo
       sizes={large ? "(max-width: 660px) 90vw, 440px" : "(max-width: 700px) 45vw, (max-width: 1200px) 32vw, 310px"}
       unoptimized={!fallback && (/^https?:/i.test(src) || src.startsWith("/api/jic-staging/"))}
       onError={() => { if (!fallback) setFailed(src); }} />
+    {fallback && <span className="treat-photo-unavailable">Photo unavailable</span>}
   </span>;
 }
 
@@ -111,7 +111,7 @@ function Details({product, live, onClose, saved, toggle, temporary}: {
           {live && firstPrice.current !== product.price && <p>The price changed while you were looking. The latest price is shown.</p>}
         </div>
         {typeof product.blurb === "string" && <p>{product.blurb}</p>}
-        {live && !hostedStagingMenu && <PickupEnquiry name={product.name} available={availability === "in-stock" || availability === "low-stock"}
+        {!hostedStagingMenu && <PickupEnquiry name={product.name} available={availability === "in-stock" || availability === "low-stock"}
           soldOut={availability === "sold-out"} />}
       </div>
     </div>
@@ -213,10 +213,11 @@ export default function ProductUniverse({reviewBuild = false}: {reviewBuild?: bo
         </select>
       </div>
     </div>
-    {hostedStagingMenu && <p className="treat-review" role="status">PRIVATE STAGING · Synthetic ERP menu, no real orders or travel.</p>}
-    {hostedStagingMenu && process.env.NEXT_PUBLIC_JIC_TEST_FIREBASE_API_KEY && process.env.NEXT_PUBLIC_JIC_PICKUP_TEST === "true" &&
-      <TestPickup product={live && products.length===1?products[0]:undefined} />}
-    {gallery && <p className="treat-review" role="status">Photo preview · Prices and availability are hidden until the shop menu connects.</p>}
+    <div className="modal-actions" aria-label="Contact the shop">
+      <a className="button button-primary" href={jicChatUrl} target="_blank" rel="noopener noreferrer">WhatsApp JIC ↗</a>
+      <a className="button button-ghost" href={"tel:"+phone}>Call {displayPhone(phone)}</a>
+    </div>
+    {gallery && <p className="treat-review" role="status">Explore our treats. Contact JIC to confirm current prices and availability.</p>}
     <div className="menu-browse">
     <div role="group" aria-label="Product categories" className="treat-tabs">
       {categories.map(c => <button key={c} type="button" aria-pressed={filter === c} onClick={() => setFilter(c)}>{c || "All treats"}</button>)}

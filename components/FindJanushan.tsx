@@ -48,7 +48,7 @@ export default function FindJanushan() {
           Find your next <em>scoop.</em>
         </h2>
         <p>
-          Call ahead to check flavours and collection times before you travel.
+          Call or WhatsApp us to check flavours and collection times before you travel.
         </p>
       </div>
 
@@ -70,6 +70,7 @@ export default function FindJanushan() {
             <a className="button button-ghost" href={`tel:${tel}`}>
               Call Us
             </a>
+            <a className="button button-ghost" href={jicChatUrl} target="_blank" rel="noopener noreferrer">WhatsApp Us</a>
           </div>
 
           <div className="location-contact-grid">
