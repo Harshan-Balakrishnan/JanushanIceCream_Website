@@ -86,7 +86,7 @@ export default function FlavourUniverse() {
         <div className="flavour-copy">
           <p className="section-kicker">FLAVOUR UNIVERSE</p>
           <h2 id="flavour-title">Five flavours.<br /><em>Five worlds.</em></h2>
-          <p className="flavour-intro">Choose a flavour and watch the atmosphere transform around it. Every world keeps Janushan recognizable while giving each flavour its own personality.</p>
+          <p className="flavour-intro">Discover five signature flavours. Tap a favourite to explore its own sweet world.</p>
 
           <div className="flavour-tabs" role="tablist" aria-label="Choose a Janushan flavour">
             {flavours.map((flavour, index) => {

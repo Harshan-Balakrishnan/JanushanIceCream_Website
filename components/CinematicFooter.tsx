@@ -26,7 +26,7 @@ export default function CinematicFooter() {
         </a>
       </div>
       <nav className="footer-nav" aria-label="Footer navigation">
-        <a href="#menu">Menu</a>
+        <a href="/menu">Menu</a>
         <a href="#flavours">Flavours</a>
         <a href="#story">Our Story</a>
         <a href="#gallery">Gallery</a>

@@ -1,0 +1,59 @@
+.pickup-desk {
+  position: relative;
+  z-index: 2;
+  width: min(1140px, 92%);
+  margin: clamp(32px, 7vw, 94px) auto;
+  padding: clamp(22px, 4vw, 56px);
+  display: grid;
+  grid-template-columns: 1fr minmax(220px, 29%);
+  align-items: center;
+  gap: clamp(18px, 6vw, 96px);
+  color: #112657;
+  background: linear-gradient(112deg, #fff, #edf4ff);
+  border: 1px solid #d3e3ff;
+  border-radius: 30px;
+  box-shadow: 0 15px 54px #00113638;
+  scroll-margin-top: 105px;
+}
+.pickup-copy > span, .control-handoff small {
+  text-transform: uppercase;
+  font-size: .75rem;
+  font-weight: 800;
+  letter-spacing: .14em;
+}
+.pickup-copy h2 {
+  color: #071e52;
+  font-size: clamp(1.75rem, 4.2vw, 3.6rem);
+  line-height: 1.06;
+  letter-spacing: -.045em;
+  margin: .65rem 0;
+}
+.pickup-copy p { margin: .4rem 0 0; color:#344a70; line-height:1.5; overflow-wrap:anywhere }
+.pickup-links { display:grid; gap:.62rem; }
+.pickup-links a, .control-handoff a {
+  display:flex; justify-content:center; align-items:center; gap:.75rem;
+  padding:.75rem 1rem; min-height:48px; border-radius:14px;
+  background:white; color:#102e74; border:1px solid #c2d4f4;
+  font-weight:750; text-align:center; text-decoration:none;
+}
+.pickup-links a:first-child { background:#102e74; color:white; border-color:transparent }
+.pickup-links a:hover,.control-handoff a:hover { text-decoration:underline }
+.pickup-enquiry { display:grid; gap:.8rem; margin-top:1rem }
+.pickup-quantity { display:flex; align-items:center; gap:10px; font-weight:700; flex-wrap:wrap }
+.pickup-quantity button { background:#fff; border:1px solid #adc5ee; border-radius:50%; min-width:44px; min-height:44px; color:#092567; font-size:1.35rem; cursor:pointer }
+.pickup-quantity button:disabled { opacity:.55; cursor:default }
+.pickup-quantity output { text-align:center; min-width:2ch }
+.pickup-enquiry .modal-actions { display:flex; flex-wrap:wrap; gap:10px; margin:0 }
+.pickup-enquiry .modal-order-note { line-height:1.6; font-size:.9rem }
+.product-modal-backdrop .product-modal { max-height:90dvh; overflow-y:auto; overscroll-behavior:contain }
+.control-handoff {
+  background:#f1f6ff; color:#102e74; display:flex; gap:1rem; align-items:center;
+  flex-wrap:wrap; justify-content:space-between; margin:1rem 0; padding:1.2rem; border-radius:20px;
+}
+.control-handoff p { color:#354c76; margin:.4rem 0 0; line-height:1.5; max-width:70ch }
+.admin-list .admin-find { display:block; width:100%; padding:12px; font:inherit; background:#fff; color:#0d2156; border:1px solid #9fbbe8; border-radius:12px; margin:0 0 1rem }
+.pickup-desk a:focus-visible,.pickup-quantity button:focus-visible,.admin-find:focus-visible,.control-handoff a:focus-visible { outline:3px solid #e39c21; outline-offset:3px }
+@media(max-width:700px){
+  .pickup-desk {grid-template-columns:1fr; border-radius:22px}
+  .pickup-enquiry .button,.control-handoff a {width:100%}
+}

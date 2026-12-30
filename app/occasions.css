@@ -1,0 +1,73 @@
+/* Keep all touch targets in the page, and leave the brand lettering stationary. */
+.local-admin { max-width: 46rem; margin: auto; padding: 12vh 1.5rem; color: white; }
+.local-admin h1 { margin-block: 1rem; }
+.local-admin a { display: inline-flex; align-items: center; min-height: 48px; border: 1px solid #ffffff45; padding: .6rem 1rem; border-radius: 2rem; margin: 1rem .5rem 0 0; background: #091957; color: white; }
+main #locations, main #discover { position: relative; }
+.jic-find { position: absolute; bottom: .55rem; right: 1.2rem; width: 44px; height:44px; border:0; background: transparent; color: #ffc744; text-shadow: 0 1px 4px #6e3c00; z-index: 9; font-size: 1.6rem; cursor: pointer; }
+.jic-find:hover,.jic-find:focus-visible { transform: scale(1.15); color: #ffdf67; }
+#discover:has(.jic-find),#locations:has(.jic-find) { padding-bottom: 4rem; }
+html[data-occasion] { --season: #38288c; --gold: #ffe4a2; }
+html[data-occasion="independence"] { --season:#7d1430; --gold:#ffcc51; }
+html[data-occasion="valentine"] { --season:#84174c; --gold:#ffb1c5; }
+html[data-occasion="deepavali"] { --season:#632678; --gold:#ffbf5d; }
+html[data-occasion="pongal"] { --season:#137352; --gold:#ffce6e; }
+html[data-occasion="newyear"] { --season:#912d20; --gold:#ffcd76; }
+html[data-occasion="ramadan"] { --season:#004969; --gold:#efca75; }
+html[data-occasion="eid"] { --season:#04654f; --gold:#ffe09a; }
+html[data-occasion="halloween"] { --season:#4c216a; --gold:#ff984d; }
+html[data-occasion="christmas"] { --season:#006055; --gold:#ffd394; }
+html[data-occasion="vesak"] { --season:#5046a4; --gold:#fff2b0; }
+html[data-occasion] body main :is(.cinematic-hero,.product-universe,.pickup-desk,.promo-ribbon) {
+  background: radial-gradient(ellipse at 15% 35%,var(--season),transparent 68%),linear-gradient(135deg,#070f45,#031343) !important;
+}
+html[data-occasion] body main :is(.section-kicker,.eyebrow,.scroll-cue) { color:var(--gold) !important; }
+html[data-occasion] #home .button-primary,html[data-occasion] #menu .product-category-chip.is-selected {
+  background: var(--gold) !important; color:#0c1a49 !important;
+}
+html[data-occasion] .brand-aura { background: radial-gradient(circle,var(--gold),transparent 64%); }
+html[data-occasion] .festival-banner { border-bottom: 1px solid var(--gold); }
+/* Tilt the assembly as one plane so the rotating waffle never punches through the scoop. */
+#home .scoop-stage { transform-style: flat; isolation:isolate; transform:none; pointer-events:none; filter:none; }
+#home .cream-light { position:absolute; inset:0; border-radius:inherit; background:radial-gradient(ellipse at 31% 22%,#fff9,transparent 34%),linear-gradient(120deg,transparent 47%,#70310919 78%,#48180830); }
+#home .premium-cone { filter:drop-shadow(0 18px 20px #0b0d333d); }
+.sugar-orbit { --radius:clamp(119px,16vw,208px); transform-style:preserve-3d; position:absolute; top:43%; left:50%; pointer-events:none; animation:orbit-jic 24s linear infinite; }
+.sugar-orbit i { display:block; position:absolute; width:5px;height:15px; border-radius:6px; background:var(--gold,#ffbf51); box-shadow:inset 1px 1px 2px #fff7; }
+.sugar-orbit i:nth-child(3n){ background:#fc6981; } .sugar-orbit i:nth-child(3n+1){ background:#8eeeff; }
+@keyframes orbit-jic { from {transform:rotateZ(-18deg) rotateX(16deg) rotateY(0deg)} to {transform:rotateZ(-18deg) rotateX(16deg) rotateY(360deg)} }
+@media (prefers-reduced-motion:reduce){ #home .scoop-stage {transform:none;transition:none} .sugar-orbit{animation:none;transform:rotateZ(-18deg) rotateX(16deg)} }
+
+#home .scoop-stage { --scoop:clamp(194px,21vw,310px); }
+#home .premium-scoop-wrap {
+  position:absolute;
+  top:calc(50% - var(--scoop)*.91);
+  width:var(--scoop);
+  z-index:6;
+}
+#home .premium-scoop {width:100%;border-radius:50% 50% 46% 46% / 50% 51% 44% 43%}
+#home .scoop-rim {
+  bottom:1%;width:25%;height:13%;
+  box-shadow:inset 0 -4px 9px rgba(120,14,58,.18);
+  background:linear-gradient(180deg,#dd5589,#bd356c);
+}
+#home .rim-a {left:16%;transform:rotate(14deg)}
+#home .rim-b {left:36%;width:29%;bottom:-2%}
+#home .rim-c {right:16%;transform:rotate(-14deg)}
+#home .premium-cone {
+  position:absolute;
+  top:calc(50% - var(--scoop)*.10);
+  width:calc(var(--scoop)*.84);
+  height:calc(var(--scoop)*1.03);
+  z-index:2;
+}
+#home .premium-cone .cone-grid {clip-path:none;inset:-6%;opacity:.46}
+#home .cream-crown {
+  bottom:calc(50% - var(--scoop)*.065);
+  width:calc(var(--scoop)*.95);
+  height:calc(var(--scoop)*.19);
+}
+#home .cream-lobe {background:linear-gradient(#ffc2cf,#ed739e 68%,#c53870);box-shadow:inset 0 -4px 9px #a4205740}
+#home .scoop-shadow,#home .premium-impact {bottom:48%;width:var(--scoop)}
+#home .sugar-orbit {top:calc(50% - var(--scoop)*.38);z-index:7;--radius:calc(var(--scoop)*.69)}
+@media(max-width:900px){
+  #home .scoop-stage {--scoop:clamp(168px,54vw,218px);min-height:calc(var(--scoop)*2.04);height:calc(var(--scoop)*2.04);aspect-ratio:auto}
+}

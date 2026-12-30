@@ -11,6 +11,8 @@ service cloud.firestore {
       allow write: if false;
     }
 
+    // Public-safe ERP snapshot, written only by trusted server tooling.
+    match /catalogue_publication/current { allow read: if true; allow write: if false; }
     match /products/{id} {
       allow read: if resource.data.active == true || isAdmin();
       allow write: if isAdmin();

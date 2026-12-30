@@ -4,6 +4,7 @@ import {
   useCallback,
   useEffect,
   useMemo,
+  useRef,
   useState,
   type FormEvent,
   type ReactNode,
@@ -20,13 +21,10 @@ import {
 
 import {
   collection,
-  deleteDoc,
   doc,
-  getDoc,
-  getDocs,
-  orderBy,
-  query,
-  setDoc,
+  getDocFromServer,
+  getDocsFromServer,
+  runTransaction,
 } from "firebase/firestore";
 
 import {
@@ -54,6 +52,14 @@ import {
   type Promotion,
   type StoreSettings,
 } from "@/lib/catalog";
+import { FESTIVAL_THEMES, festivalTheme, validateFestivalSettings } from "@/lib/festival-theme";
+import FestivalBanner from "@/components/FestivalBanner";
+import { shopPhone, erpOrigin } from "@/lib/pickup";
+
+const ownerBase = process.env.NEXT_PUBLIC_JIC_OWNER_LINK === "true"
+  ? erpOrigin(process.env.NEXT_PUBLIC_JIC_ERP_API_BASE_URL) : null;
+const cataloguePreview = process.env.NEXT_PUBLIC_JIC_ERP_API_PREVIEW === "true" ||
+  process.env.NEXT_PUBLIC_JIC_ERP_PREVIEW === "true";
 
 /* =========================================================
    TYPES
@@ -149,6 +155,7 @@ const schemas: Record<Tab, TabSchema> = {
         key: "availability",
         label: "Stock status",
         options: [
+          { value: "", label: "Call to confirm" },
           { value: "in-stock", label: "Available today" },
           { value: "low-stock", label: "Limited today" },
           { value: "sold-out", label: "Sold out" },
@@ -233,6 +240,14 @@ const schemas: Record<Tab, TabSchema> = {
       {
         key: "promoCode",
         label: "Promo code (optional)",
+      },
+      {
+        key: "codeDisplay",
+        label: "How to reveal the code (public game only)",
+        options: [
+          { value: "", label: "Show in banner" },
+          { value: "hunt", label: "Find Harsh’s three golden stars" }
+        ],
       },
       {
         key: "ctaUrl",
@@ -326,6 +341,32 @@ const schemas: Record<Tab, TabSchema> = {
         label: "Order call number",
       },
       {
+        key: "festivalMode",
+        label: "Custom festival schedule",
+        options: [
+          { value: "", label: "Off" },
+          { value: "scheduled", label: "Automatically during selected dates" },
+        ],
+      },
+      {
+        key: "festivalAutoFixed",
+        label: "Automatic annual designs",
+        options: [
+          { value: "", label: "Off" },
+          { value: "on", label: "Independence Day, Valentine’s Day, Halloween and Christmas" },
+        ],
+      },
+      {
+        key: "festivalTheme",
+        label: "Festival design",
+        options: [
+          { value: "", label: "Choose a festival" },
+          ...Object.entries(FESTIVAL_THEMES).map(([value, theme]) => ({ value, label: theme.label })),
+        ],
+      },
+      { key: "festivalStartDate", label: "Festival date (Sri Lanka)", type: "date" },
+      { key: "festivalEndDate", label: "Festival ends (Sri Lanka date)", type: "date" },
+      {
         key: "sortOrder",
         label: "Sort order",
         type: "number",
@@ -349,6 +390,12 @@ const seedData: Partial<Record<Tab, GenericItem[]>> = {
    CREATE EMPTY ITEM
 ========================================================= */
 
+function changed(original: AdminItem, current: Record<string, unknown>) {
+  const keys = new Set([...Object.keys(original), ...Object.keys(current)]);
+  keys.delete("id");
+  return [...keys].some(key => JSON.stringify(original[key]) !== JSON.stringify(current[key]));
+}
+
 function emptyItem(tab: Tab): AdminItem {
   const base: AdminItem = {
     id: "",
@@ -366,11 +413,15 @@ function emptyItem(tab: Tab): AdminItem {
   });
 
   if (tab === "products") {
-    base.featured = true;
+    base.featured = false;
+    base.price = "";
+    base.active = false;
   }
 
   if (tab === "store") {
-    base.orderEnabled = true;
+    base.id = "current";
+    base.active = false;
+    base.orderEnabled = false;
   }
 
   return base;
@@ -498,6 +549,18 @@ export default function AdminDashboard() {
     useState(false);
 
   const schema = schemas[tab];
+  const loadVersion = useRef(0);
+  const [original, setOriginal] = useState<AdminItem | null>(null);
+  const [search, setSearch] = useState("");
+  const visible = items.filter(item => [item.id, getDisplayName(item), getSecondaryText(item)]
+    .some(value => String(value ?? "").toLowerCase().includes(search.trim().toLowerCase())));
+  const publicCount = items.filter(item => item.active === true).length;
+
+  function startEdit(item: AdminItem | null) {
+    setOriginal(item);
+    setEditing(item ?? emptyItem(tab));
+    setStatus("");
+  }
 
   /* =======================================================
      FIREBASE AUTH LISTENER
@@ -513,36 +576,26 @@ export default function AdminDashboard() {
       return;
     }
 
-    return onAuthStateChanged(
-      auth,
-      async (next) => {
-        setUser(next);
-
-        if (!next) {
-          setAuthorized(false);
-          setLoadingAuth(false);
-          return;
-        }
-
-        try {
-          const admin = await getDoc(
-            doc(
-              db!,
-              "admins",
-              next.uid
-            )
-          );
-
-          setAuthorized(
-            admin.exists()
-          );
-        } catch {
-          setAuthorized(false);
-        }
-
-        setLoadingAuth(false);
+    let version = 0;
+    const unsubscribe = onAuthStateChanged(auth, async next => {
+      const attempt = ++version;
+      ++loadVersion.current;
+      setUser(next);
+      setAuthorized(false);
+      setItems([]);
+      setOriginal(null);
+      setLoadingAuth(Boolean(next));
+      if (!next) return;
+      try {
+        const record = await getDocFromServer(doc(db!, "admins", next.uid));
+        if (attempt === version) setAuthorized(record.exists());
+      } catch {
+        if (attempt === version) setAuthorized(false);
+      } finally {
+        if (attempt === version) setLoadingAuth(false);
       }
-    );
+    });
+    return () => { ++version; unsubscribe(); };
   }, []);
 
   /* =======================================================
@@ -555,30 +608,18 @@ export default function AdminDashboard() {
         return;
       }
 
+      const version = ++loadVersion.current;
       try {
-        const snap = await getDocs(
-          query(
-            collection(
-              db,
-              schemas[which].collection
-            ),
-            orderBy(
-              "sortOrder",
-              "asc"
-            )
-          )
-        );
-
-        const loadedItems: AdminItem[] =
-          snap.docs.map(
-            (itemDoc) => ({
-              id: itemDoc.id,
-              ...itemDoc.data(),
-            })
-          ) as AdminItem[];
-
+        const snap = await getDocsFromServer(collection(db, schemas[which].collection));
+        if (version !== loadVersion.current) return;
+        const loadedItems = snap.docs.map(itemDoc => ({
+          ...itemDoc.data(), id: itemDoc.id,
+        } as AdminItem));
+        loadedItems.sort((a,b) => Number(a.sortOrder ?? 0) - Number(b.sortOrder ?? 0));
         setItems(loadedItems);
       } catch {
+        if (version !== loadVersion.current) return;
+        setItems([]);
         setStatus(
           `Could not load ${schemas[
             which
@@ -594,9 +635,12 @@ export default function AdminDashboard() {
   ======================================================= */
 
   useEffect(() => {
-    setEditing(
-      emptyItem(tab)
-    );
+    ++loadVersion.current;
+    setOriginal(null);
+    setItems([]);
+    setSearch("");
+    setStatus("");
+    setEditing(emptyItem(tab));
 
     if (authorized) {
       void loadItems(tab);
@@ -648,6 +692,35 @@ export default function AdminDashboard() {
       return;
     }
 
+    if (tab === "products" && (!String(editing.price ?? "").trim() ||
+        !Number.isFinite(Number(editing.price)) || Number(editing.price) <= 0 ||
+        !/^\d+(\.\d{1,2})?$/.test(String(editing.price)))) {
+      setStatus("Enter a valid LKR price with up to two decimal places.");
+      return;
+    }
+    if (tab === "locations" && ((editing.phone && !shopPhone(editing.phone)) ||
+        (editing.whatsapp && !shopPhone(editing.whatsapp)))) {
+      setStatus("Use a Sri Lankan phone number. Use 0776015041 for product messages. A blank number hides product drafts.");
+      return;
+    }
+    if (tab === "store") {
+      if (!shopPhone(editing.orderPhone)) {
+        setStatus("Enter a valid Sri Lankan shop number before saving.");
+        return;
+      }
+      const issue = validateFestivalSettings({
+        festivalMode: editing.festivalMode,
+        festivalAutoFixed: editing.festivalAutoFixed,
+        festivalTheme: editing.festivalTheme,
+        festivalStartDate: editing.festivalStartDate,
+        festivalEndDate: editing.festivalEndDate,
+      });
+      if (issue) {
+        setStatus(issue);
+        return;
+      }
+    }
+
     const rawId = String(
       editing.id ||
         editing.name ||
@@ -655,7 +728,7 @@ export default function AdminDashboard() {
         Date.now()
     );
 
-    const id =
+    const id = original ? String(original.id) :
       rawId
         .toLowerCase()
         .trim()
@@ -693,31 +766,26 @@ export default function AdminDashboard() {
     setStatus("Saving…");
 
     try {
-      await setDoc(
-        doc(
-          db,
-          schema.collection,
-          id
-        ),
-        payload,
-        {
-          merge: true,
-        }
-      );
-
-      setStatus(
-        "Saved. Public website updates from Firestore automatically."
-      );
-
-      setEditing(
-        emptyItem(tab)
-      );
-
+      const target = doc(db, schema.collection, id);
+      await runTransaction(db, async transaction => {
+        const current = await transaction.get(target);
+        if (!original && current.exists()) throw new Error("duplicate");
+        if (original && (!current.exists() || changed(original, current.data()))) throw new Error("conflict");
+        transaction.set(target, payload, { merge: true });
+      });
+      setOriginal(null);
+      setEditing(emptyItem(tab));
+      setStatus("Saved. Check the website to confirm the change.");
       await loadItems();
-    } catch {
-      setStatus(
-        "Save failed. Confirm this account exists in Firestore /admins/{uid}."
-      );
+    } catch (error) {
+      if (error instanceof Error && error.message === "duplicate") {
+        setStatus("That ID is already in use. Select the existing item to edit it.");
+      } else if (error instanceof Error && error.message === "conflict") {
+        await loadItems();
+        setStatus("The record changed elsewhere. Reopen it from the list before saving.");
+      } else {
+        setStatus("Save failed. Check your connection and admin access.");
+      }
     } finally {
       setBusy(false);
     }
@@ -742,21 +810,19 @@ export default function AdminDashboard() {
     setBusy(true);
 
     try {
-      await deleteDoc(
-        doc(
-          db,
-          schema.collection,
-          id
-        )
-      );
-
+      const expected = items.find(item => item.id === id);
+      const target = doc(db, schema.collection, id);
+      await runTransaction(db, async transaction => {
+        const current = await transaction.get(target);
+        if (!expected || !current.exists() || changed(expected, current.data())) throw new Error("conflict");
+        transaction.delete(target);
+      });
+      if (original?.id === id) startEdit(null);
       await loadItems();
-
       setStatus("Deleted.");
     } catch {
-      setStatus(
-        "Delete failed."
-      );
+      await loadItems();
+      setStatus("Delete unconfirmed. Review the latest record and your permissions.");
     } finally {
       setBusy(false);
     }
@@ -776,7 +842,7 @@ export default function AdminDashboard() {
 
     if (
       !confirm(
-        `Seed the supplied JIC ${schema.label.toLowerCase()} into Firestore? Existing matching IDs will be updated.`
+        `Seed the supplied JIC ${schema.label.toLowerCase()} into Firestore? Existing records will be skipped.`
       )
     ) {
       return;
@@ -785,45 +851,23 @@ export default function AdminDashboard() {
     setBusy(true);
 
     try {
-      for (
-        const item of
-        seedData[tab] ?? []
-      ) {
-        const itemRecord =
-          item as unknown as AdminItem;
-
-        const id = String(
-          itemRecord.id ?? ""
-        );
-
-        if (!id) {
-          continue;
-        }
-
-        const payload: AdminItem = {
-          ...itemRecord,
-        };
-
+      const store = db;
+      const entries = (seedData[tab] ?? []).map(item => {
+        const target = doc(store, schema.collection, item.id);
+        const payload = { ...item } as unknown as AdminItem;
         delete payload.id;
-
-        await setDoc(
-          doc(
-            db,
-            schema.collection,
-            id
-          ),
-          payload,
-          {
-            merge: true,
-          }
-        );
-      }
-
+        return { target, payload };
+      });
+      const created = await runTransaction(store, async tx => {
+        const current = await Promise.all(entries.map(entry => tx.get(entry.target)));
+        let added = 0;
+        entries.forEach((entry,index) => {
+          if (!current[index].exists()) { tx.set(entry.target, entry.payload); added++; }
+        });
+        return added;
+      });
       await loadItems();
-
-      setStatus(
-        "Starter data seeded successfully."
-      );
+      setStatus(`Added ${created} records. Existing records were kept.`);
     } catch {
       setStatus(
         "Seeding failed. Check admin permissions."
@@ -1124,6 +1168,17 @@ export default function AdminDashboard() {
         </div>
       </header>
 
+      <section className="control-handoff" aria-label="Business tools">
+        <div>
+          <small>Website · {publicCount} active of {items.length} {schema.label.toLowerCase()} records</small>
+          <p>{cataloguePreview ? "ERP preview supplies menu prices and availability. Edit photos and descriptions here." :
+            "Manage website content here. Check recorded sales, stock and pickup queues in the ERP."}</p>
+        </div>
+        {!ownerBase && <a href="http://127.0.0.1:8787/admin" target="_blank" rel="noreferrer noopener">Open local ERP · shop PC only ↗</a>}
+        {ownerBase && <a href={ownerBase + "/public/owner_dashboard.php"} target="_blank" rel="noreferrer noopener">
+          Owner dashboard · separate sign-in ↗
+        </a>}
+      </section>
       <div className="admin-layout">
 
         {/* =================================================
@@ -1141,6 +1196,8 @@ export default function AdminDashboard() {
           ).map((key) => (
             <button
               key={key}
+              aria-pressed={tab === key}
+              disabled={busy}
               className={
                 tab === key
                   ? "active"
@@ -1182,13 +1239,13 @@ export default function AdminDashboard() {
               </p>
             </div>
 
-            {seedData[tab] && (
+            {seedData[tab] && tab !== "store" && (
               <button
                 className="admin-secondary"
                 onClick={seed}
                 disabled={busy}
               >
-                Seed starter data
+                Add missing starters
               </button>
             )}
           </div>
@@ -1196,7 +1253,7 @@ export default function AdminDashboard() {
           {/* STATUS */}
 
           {status && (
-            <div className="admin-status">
+            <div className="admin-status" role="status">
               {status}
             </div>
           )}
@@ -1209,30 +1266,27 @@ export default function AdminDashboard() {
 
             <div className="admin-list">
 
+              <input className="admin-find" type="search" value={search} onChange={e => setSearch(e.target.value)}
+                aria-label="Find records" placeholder="Search by name or ID" />
               <div className="admin-list-head">
                 <strong>
-                  {items.length} items
+                  {visible.length} of {items.length} items
                 </strong>
 
                 <button
-                  onClick={() =>
-                    setEditing(
-                      emptyItem(tab)
-                    )
-                  }
+                  disabled={busy}
+                  onClick={() => startEdit(null)}
                 >
                   + New
                 </button>
               </div>
 
-              {items.length === 0 ? (
+              {visible.length === 0 ? (
                 <p className="admin-muted">
-                  No Firestore items yet.
-                  Seed starter data or create
-                  one.
+                  {search ? "No matching records." : "No records loaded."}
                 </p>
               ) : (
-                items.map(
+                visible.map(
                   (item) => (
                     <article
                       key={String(
@@ -1287,14 +1341,14 @@ export default function AdminDashboard() {
 
                       <span
                         className={
-                          item.active ===
-                          false
+                          item.active !==
+                          true
                             ? "off"
                             : "on"
                         }
                       >
-                        {item.active ===
-                        false
+                        {item.active !==
+                        true
                           ? "Hidden"
                           : "Live"}
                       </span>
@@ -1302,11 +1356,8 @@ export default function AdminDashboard() {
                       {/* EDIT */}
 
                       <button
-                        onClick={() =>
-                          setEditing(
-                            item
-                          )
-                        }
+                        disabled={busy}
+                        onClick={() => startEdit(item)}
                       >
                         Edit
                       </button>
@@ -1315,6 +1366,7 @@ export default function AdminDashboard() {
 
                       <button
                         className="danger"
+                        disabled={busy}
                         onClick={() => {
                           if (
                             typeof item.id ===
@@ -1352,7 +1404,7 @@ export default function AdminDashboard() {
                   </small>
 
                   <h3>
-                    {editing.id
+                    {original
                       ? `Edit ${getDisplayName(
                           editing
                         )}`
@@ -1366,10 +1418,19 @@ export default function AdminDashboard() {
 
               {/* DOCUMENT ID */}
 
+              {tab === "store" && (
+                <div className="festival-admin-preview" aria-live="polite">
+                  <strong>Festival preview · website only</strong>
+                  {festivalTheme(editing.festivalTheme) ? <FestivalBanner theme={festivalTheme(editing.festivalTheme)!} /> : <p>Choose an occasion to preview Harsh and the seasonal colours.</p>}
+                  <small>The theme starts 7 days before the festival date. Dates use Sri Lanka time. A scheduled festival takes priority over recurring themes. Saving affects this website only; it does not change the app or ERP.</small>
+                </div>
+              )}
+
               <label>
                 Document ID
 
                 <input
+                  readOnly={Boolean(original) || tab === "store"}
                   value={
                     typeof editing.id ===
                     "string"
@@ -1468,6 +1529,9 @@ export default function AdminDashboard() {
                         </select>
                       ) : (
                         <input
+                          required={field.key === "price"}
+                          min={field.key === "price" ? 0.01 : undefined}
+                          step={field.key === "price" ? 0.01 : undefined}
                           type={
                             field.type ||
                             "text"
@@ -1481,16 +1545,7 @@ export default function AdminDashboard() {
                             setEditing({
                               ...editing,
                               [field.key]:
-                                field.type ===
-                                "number"
-                                  ? Number(
-                                      event
-                                        .target
-                                        .value
-                                    )
-                                  : event
-                                      .target
-                                      .value,
+                                event.target.value,
                             })
                           }
                         />
@@ -1535,8 +1590,8 @@ export default function AdminDashboard() {
                   <input
                     type="checkbox"
                     checked={
-                      editing.active !==
-                      false
+                      editing.active ===
+                      true
                     }
                     onChange={(
                       event
@@ -1561,8 +1616,8 @@ export default function AdminDashboard() {
                     <input
                       type="checkbox"
                       checked={
-                        editing.featured !==
-                        false
+                        editing.featured ===
+                        true
                       }
                       onChange={(
                         event
@@ -1585,7 +1640,7 @@ export default function AdminDashboard() {
                   <label>
                     <input
                       type="checkbox"
-                      checked={editing.orderEnabled !== false}
+                      checked={editing.orderEnabled === true}
                       onChange={(event) =>
                         setEditing({
                           ...editing,

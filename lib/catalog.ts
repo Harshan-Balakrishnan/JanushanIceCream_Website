@@ -4,6 +4,9 @@ export type MenuBadge = "new" | "popular" | "signature";
 export type Product = {
   id: string;
   name: string;
+  nameTa?: string;
+  nameSi?: string;
+  menuCategory?: string;
   price: number;
   image: string;
   eyebrow: string;
@@ -42,6 +45,7 @@ export type Promotion = {
   description: string;
   cta: string;
   promoCode?: string;
+  codeDisplay?: string;
   ctaUrl?: string;
   badge?: string;
   offerText?: string;
@@ -70,6 +74,11 @@ export type StoreSettings = {
   hours: string;
   orderPhone: string;
   orderEnabled: boolean;
+  festivalMode?: "off" | "scheduled" | "";
+  festivalAutoFixed?: "" | "on";
+  festivalTheme?: string;
+  festivalStartDate?: string;
+  festivalEndDate?: string;
   active: boolean;
   sortOrder: number;
 };

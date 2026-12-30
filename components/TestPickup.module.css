@@ -1,0 +1,13 @@
+.box{width:min(100%,560px);margin:16px auto 28px;padding:16px 20px;background:white;color:#10215b;border:1px solid #becfee;border-radius:22px;box-shadow:0 8px 24px #1939810e;overflow-wrap:anywhere}
+.box summary{cursor:pointer;font-weight:800;padding:8px 0}
+.box p{font-size:.95rem;line-height:1.5;margin:12px 0;color:#344772}
+.box label{display:grid;gap:6px;margin-bottom:12px;font-weight:600}
+.box input,.box button{font:inherit;padding:10px 14px;border-radius:12px;min-height:46px;min-width:0}
+.box input{background:#f7faff;border:1px solid #9cb4e1;color:#132d67}
+.box button{background:#00008b;color:white;font-weight:700;border:none;cursor:pointer}
+.box button:disabled{opacity:.55;cursor:default}
+.box .signOut{background:none;color:#123179;display:block;margin-top:10px}
+.row{display:flex;flex-wrap:wrap;align-items:center;gap:12px;margin:14px 0}
+.row strong{flex:1 1 150px}
+.row button{min-width:46px}
+.box :focus-visible{outline:3px solid #2774db;outline-offset:4px}

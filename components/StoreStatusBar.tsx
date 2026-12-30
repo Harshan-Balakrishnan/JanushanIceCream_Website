@@ -1,62 +1,32 @@
 "use client";
 
-import { useCatalogCollection } from "@/hooks/useCatalogCollection";
-import {
-  defaultStoreSettings,
-  type StoreSettings,
-} from "@/lib/catalog";
-
-const defaultSettings = defaultStoreSettings[0];
-
-function callNumber(value: string) {
-  return value.replace(/\D/g, "").replace(/^0/, "94");
-}
+import { useShop } from "@/components/ShopProvider";
+import { displayPhone } from "@/lib/pickup";
 
 export default function StoreStatusBar() {
-  const { items, live } = useCatalogCollection<StoreSettings>(
-    "storeSettings",
-    defaultStoreSettings
-  );
-  const settings = items[0] ?? defaultSettings;
-  const status = settings.status ?? "open";
-  const orderingAvailable = settings.orderEnabled !== false && status !== "closed";
-  const statusLabel = {
-    open: "Open and serving",
-    limited: "Limited availability",
-    closed: "Temporarily closed",
-  }[status];
-  const number = callNumber(settings.orderPhone || defaultSettings.orderPhone);
-  const message = settings.message?.trim() || defaultSettings.message;
-  const hours = settings.hours?.trim();
-
+  const { phone, settings, notice, restricted, preview } = useShop();
+  const paused = notice?.state === "paused" || settings?.status === "closed";
+  const title = paused ? "Shop pickup is paused" :
+    notice?.state === "busy" ? "Longer waits for pickup" :
+    notice?.state === "call_first" ? "Call before collecting" :
+    settings?.status === "limited" ? "Limited availability" :
+    restricted || preview ? "Check before you visit" : "Plan your pickup";
+  const advice = paused ? "If you already arranged a collection, call the shop to check your time." :
+    notice || restricted || preview ? "Call us for current hours, flavours and collection times." :
+    (typeof settings?.message === "string" && settings.message.trim()) || "Call ahead to confirm flavours and a collection time.";
   return (
-    <section
-      className={`store-status-bar is-${status}`}
-      aria-label="Today's Janushan Ice Cream availability"
-    >
-      <div className="store-status-copy">
-        <span className="store-status-pill">
-          <i aria-hidden="true" />
-          {statusLabel}
-        </span>
-        <p>{message}</p>
-        {hours && <small>{hours}</small>}
+    <section id="discover" className="pickup-desk" aria-labelledby="pickup-title">
+      <div className="pickup-copy" role="status">
+        <span>Nelukkulam · Vavuniya</span>
+        <h2 id="pickup-title">{title}</h2>
+        <p>{advice}</p>
+        {!paused && typeof settings?.hours === "string" && settings.hours.trim() && <p>{settings.hours}</p>}
       </div>
-
-      {orderingAvailable ? (
-        <a
-          className="store-status-action"
-          href={`tel:+${number}`}
-        >
-          Call +94 77 601 5041 <span aria-hidden="true">↗</span>
-        </a>
-      ) : (
-        <span className="store-status-closed">
-          {status === "closed" ? "Please check back soon" : "Call to confirm"}
-        </span>
-      )}
-
-      {live && <span className="store-status-live">Live update</span>}
+      <div className="pickup-links">
+        <a href="/menu">Browse menu <span aria-hidden="true">→</span></a>
+        <a href={`tel:${phone}`}>Call {displayPhone(phone)}</a>
+        <a href="#locations">Directions</a>
+      </div>
     </section>
   );
 }
