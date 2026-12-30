@@ -148,7 +148,7 @@ test("pickup feedback only accepts a bounded score and exact order reference",()
   for (const body of [{orderNumber,rating:0},{orderNumber,rating:6},{orderNumber,rating:2.5},{orderNumber,rating:"4"},{orderNumber:"bad",rating:4},{orderNumber,rating:4,comment:"extra"}]) assert.equal(parseFeedback(body),null);
 });
 
-import {nativePickupStatus,nativeFeedbackBody,nativePickupTransport} from "../lib/native-pickup.ts";
+import {nativePickupStatus,nativePickupHistory,nativeFeedbackBody,nativePickupTransport} from "../lib/native-pickup.ts";
 test("native tracking exposes only the validated order projection",()=>{
  const orderNumber="JIC-ON-261230021310-1234";
  const order={orderNumber,status:"fulfilled",currency:"LKR",totalMinor:23000,pickupStage:"collected",paymentStatus:"paid",invoiceNo:"INV-1",feedback:{rating:null},customerPhone:"private"};
@@ -163,4 +163,15 @@ test("native tracking cannot activate on a preview",async()=>{
  const saved={...process.env};try{process.env.VERCEL_ENV="preview";process.env.JIC_PICKUP_ENABLED="true";process.env.JIC_PICKUP_EDGE_LIMITED="true";process.env.JIC_PICKUP_TRACKING_ENABLED="true";
  assert.equal((await nativePickupTransport(new Request("https://example.test/api/pickup/status?orderNo=JIC-ON-261230021310-1234"),"status")).status,503);
  }finally{for(const key of ["VERCEL_ENV","JIC_PICKUP_ENABLED","JIC_PICKUP_EDGE_LIMITED","JIC_PICKUP_TRACKING_ENABLED"])if(saved[key]===undefined)delete process.env[key];else process.env[key]=saved[key];}
+});
+
+test("native history validates bounded unique orders and pagination without personal data",()=>{
+ const order={orderNumber:"JIC-ON-261230021310-1234",status:"preparing",currency:"LKR",totalMinor:23000,pickupStage:"accepted",paymentStatus:"unpaid",invoiceNo:null,customerPhone:"private"};
+ const doc={status:"success",orders:[order],nextBefore:null};
+ assert.equal(nativePickupHistory(doc).orders.length,1);
+ assert.equal("customerPhone" in nativePickupHistory(doc).orders[0],false);
+ assert.equal(nativePickupHistory({...doc,orders:[order,order]}),null);
+ assert.equal(nativePickupHistory({...doc,nextBefore:order.orderNumber}),null);
+ assert.equal(nativePickupHistory({...doc,orders:[{...order,totalMinor:0}]}),null);
+ assert.equal(nativePickupHistory({...doc,orders:Array(21).fill(order)}),null);
 });
