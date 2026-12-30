@@ -5,7 +5,7 @@ import dynamic from "next/dynamic";
 import Image from "next/image";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useCatalogCollection } from "@/hooks/useCatalogCollection";
-import { menuOrigin, hostedStagingMenu } from "@/lib/menu";
+import { menuOrigin, hostedStagingMenu, productionMenu } from "@/lib/menu";
 import { erpPreviewEnabled, useErpPreview } from "@/hooks/useErpPreview";
 import { PickupEnquiry } from "@/components/PickupEnquiry";
 import { useShop } from "@/components/ShopProvider";
@@ -119,7 +119,7 @@ function Details({product, live, onClose, saved, toggle, temporary}: {
 }
 
 // Store only product IDs. Never cache contact details, prices or stock locally.
-const favouriteKey = "jic.menu.saved.v1." + (hostedStagingMenu ? "staging" : erpPreviewEnabled ? "preview" : "shop");
+const favouriteKey = "jic.menu.saved.v1." + (hostedStagingMenu ? "staging" : productionMenu ? "erp-shop" : erpPreviewEnabled ? "preview" : "shop");
 function readSaved(): string[] {
   const ids: unknown = JSON.parse(localStorage.getItem(favouriteKey) || "[]");
   return Array.isArray(ids) ? [...new Set(ids.filter(id => typeof id === "string"))] : [];

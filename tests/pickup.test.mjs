@@ -45,7 +45,7 @@ test("short public feed enforces an independent 4 KB body limit", async () => {
 test("Android pickup proxy preserves definite refusals and strips private fields", async t => {
   const { POST }=await import("../app/api/pickup/route.ts");
   const original={...process.env};
-  t.after(()=>{for(const k of ["VERCEL_ENV","JIC_PICKUP_ENABLED","JIC_PICKUP_EDGE_LIMITED"]){
+  t.after(()=>{for(const k of ["VERCEL_ENV","JIC_PICKUP_ENABLED","JIC_PICKUP_EDGE_LIMITED","JIC_PICKUP_TRACKING_ENABLED"]){
     if(original[k]===undefined) delete process.env[k]; else process.env[k]=original[k];
   }});
   let response;
@@ -59,6 +59,7 @@ test("Android pickup proxy preserves definite refusals and strips private fields
     headers:{"content-length":"2","content-type":"application/json","authorization":"Bearer test.only.fixture"}}));
   process.env.JIC_PICKUP_ENABLED="true";
   process.env.JIC_PICKUP_EDGE_LIMITED="true";
+  process.env.JIC_PICKUP_TRACKING_ENABLED="true";
   process.env.VERCEL_ENV="preview";
   assert.equal((await send()).status,503);
   assert.equal(upstream.mock.callCount(),0);

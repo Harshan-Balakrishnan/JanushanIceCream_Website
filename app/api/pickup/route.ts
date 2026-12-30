@@ -6,7 +6,7 @@ function fail(status:number) {
   return Response.json({status:"unconfirmed"}, {status,headers});
 }
 export async function POST(request:Request) {
-  if(process.env.VERCEL_ENV==="preview" || process.env.JIC_PICKUP_ENABLED!=="true" || process.env.JIC_PICKUP_EDGE_LIMITED!=="true") return fail(503);
+  if(process.env.VERCEL_ENV!=="production" || process.env.JIC_PICKUP_ENABLED!=="true" || process.env.JIC_PICKUP_EDGE_LIMITED!=="true" || process.env.JIC_PICKUP_TRACKING_ENABLED!=="true") return fail(503);
   if(request.headers.has("origin") || request.headers.has("cookie"))return fail(403);
   const authorization=request.headers.get("authorization")??"";
   if(authorization.length>8192 || !/^Bearer [\w-]+\.[\w-]+\.[\w-]+$/.test(authorization))return fail(401);

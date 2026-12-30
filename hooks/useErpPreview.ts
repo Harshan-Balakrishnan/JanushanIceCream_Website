@@ -4,15 +4,15 @@ import { doc, onSnapshot } from "firebase/firestore";
 import { db, firebaseConfigured } from "@/lib/firebase";
 import { projectWebsiteProducts } from "../contracts/publication-v1.cjs";
 import { defaultProducts, type Product } from "@/lib/catalog";
-import { menuOrigin, readMenu, hostedStagingMenu } from "@/lib/menu";
+import { menuOrigin, readMenu, hostedStagingMenu, productionMenuRequested, productionMenu } from "@/lib/menu";
 import { readBoundedJson } from "@/lib/bounded-json.mjs";
 
 type State = "loading" | "live" | "unavailable" | "unconfigured";
 const legacyPreviewSetting = process.env.NEXT_PUBLIC_JIC_ERP_PREVIEW;
 const legacyPreviewEnabled = legacyPreviewSetting === "true";
 const apiPreviewEnabled = process.env.NEXT_PUBLIC_JIC_ERP_API_PREVIEW === "true";
-const previewConfigConflict = legacyPreviewEnabled && apiPreviewEnabled;
-export const erpPreviewEnabled = legacyPreviewEnabled || apiPreviewEnabled;
+const previewConfigConflict = (legacyPreviewEnabled && apiPreviewEnabled) || (productionMenuRequested && (!productionMenu || legacyPreviewEnabled || apiPreviewEnabled));
+export const erpPreviewEnabled = legacyPreviewEnabled || apiPreviewEnabled || productionMenuRequested;
 
 function catalogueEndpoint(): string | null {
   const raw = process.env.NEXT_PUBLIC_JIC_ERP_API_BASE_URL?.trim();
